@@ -1,0 +1,63 @@
+name: Build APK
+
+on:
+  push:
+    branches: [dbt]
+    paths: ['index.html', 'android/**', '.github/workflows/build-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Prepare project
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -e
+          A=android/app/src/main
+          mkdir -p $A/java/com/mostafa/warsha $A/assets $A/res/xml $A/res/values $A/res/mipmap-anydpi-v26 $A/res/mipmap-nodpi $A/res/drawable-nodpi
+          cp android/app.gradle android/app/build.gradle
+          cp android/AndroidManifest.xml $A/
+          cp android/MainActivity.java $A/java/com/mostafa/warsha/
+          cp android/file_paths.xml $A/res/xml/
+          cp android/colors.xml $A/res/values/
+          cp android/ic_launcher.xml $A/res/mipmap-anydpi-v26/
+          cp icon-512.png $A/res/mipmap-nodpi/ic_launcher.png
+          cp icon-maskable-512.png $A/res/drawable-nodpi/ic_fg.png
+          cp index.html favicon.png android/android-bridge.js $A/assets/
+          sed -i '0,/<head>/s#<head>#<head><script src="android-bridge.js"></script>#' $A/assets/index.html
+          grep -q android-bridge.js $A/assets/index.html
+          echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/warsha.jks
+
+      - name: Build
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/warsha.jks
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename
+        run: cp android/app/build/outputs/apk/release/app-release.apk warsha.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: الورشة - نسخة ${{ github.run_number }}
+          files: warsha.apk
+          make_latest: true
