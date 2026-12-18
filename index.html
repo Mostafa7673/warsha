@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="الورشة">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>سيستم إدارة الورشة</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+        header {
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            color: white; padding: 16px; position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        header h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+        .back-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; display: none;
+        }
+
+        .top-bar {
+            background: #1e293b; color: white; padding: 10px 14px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;
+            font-size: 0.8rem; border-bottom: 2px solid var(--accent);
+        }
+        .top-bar span { display: block; font-weight: 800; font-size: 0.95rem; margin-top: 2px; }
+
+        .section-title { padding: 14px 16px 4px; font-size: 0.95rem; font-weight: 800; color: #475569; }
+        .grid-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px 16px; }
+        .icon-card {
+            background: var(--card); border-radius: 14px; padding: 14px 6px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            cursor: pointer; transition: transform 0.12s; border: 1px solid #e2e8f0;
+        }
+        .icon-card:active { transform: scale(0.95); background: #eff6ff; }
+        .icon-emoji { font-size: 1.9rem; margin-bottom: 6px; }
+        .icon-title { font-size: 0.8rem; font-weight: 700; color: var(--primary); line-height: 1.25; }
+
+        .wa-banner {
+            margin: 10px 16px; background: #dcfce7; border: 1.5px solid #22c55e;
+            border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+        }
+        .wa-banner:active { transform: scale(0.98); }
+        .backup-alert {
+            margin: 10px 16px 0; background: #fef2f2; border: 1.5px solid #f87171;
+            border-radius: 14px; padding: 12px 14px; display: none; align-items: center; gap: 12px; cursor: pointer;
+        }
+
+        .screen { display: none; padding: 14px; }
+        .screen.active { display: block; }
+
+        .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .card h3, .card h4 { margin-top: 0; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #475569; }
+        input, select, textarea {
+            width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+            font-size: 16px; background: #f8fafc; outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--accent); background: #fff; }
+
+        .btn {
+            width: 100%; padding: 11px; border: none; border-radius: 10px;
+            font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 6px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn:active { opacity: 0.85; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-whatsapp { background: #25D366; color: white; }
+        .btn-outline { background: #f1f5f9; color: var(--primary); border: 1px solid #cbd5e1; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-del { background: #fee2e2; color: #b91c1c; }
+        .btn-small { padding: 6px 10px; font-size: 0.8rem; width: auto; margin-top: 0; }
+
+        .row-item, .row-in-item {
+            display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 6px;
+            align-items: center; margin-bottom: 8px; background: #f8fafc; padding: 6px; border-radius: 8px;
+        }
+        .row-item input, .row-in-item input, .row-in-item select { padding: 8px 6px; font-size: 15px; }
+
+        .item-box {
+            border-right: 4px solid var(--accent); background: #fff; padding: 12px;
+            border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            font-size: 0.88rem;
+        }
+        .item-header { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; margin-bottom: 4px; }
+        .badge { padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+        .badge-in { background: #fef3c7; color: #b45309; }
+        .badge-out { background: #dcfce7; color: #15803d; }
+        .badge-debt { background: #fee2e2; color: #b91c1c; }
+        .muted { color: #64748b; font-size: 0.8rem; }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .stat-box { background: white; padding: 12px; border-radius: 12px; text-align: center; border: 1px solid #e2e8f0; font-size: 0.85rem; }
+        .stat-val { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
+        .flex-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .chips { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+        .chip { padding: 7px 14px; border-radius: 20px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; font-size: 0.82rem; white-space: nowrap; cursor: pointer; }
+        .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .list-title { font-size: 0.95rem; font-weight: 800; margin: 14px 0 8px; color: #334155; }
+        .empty { color: #94a3b8; text-align: center; padding: 10px; font-size: 0.88rem; }
+        html { background: #f1f5f9; }
+
+        .install-banner {
+            margin: 10px 16px 0; background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff;
+            border-radius: 14px; padding: 12px 14px; display: none; align-items: center; gap: 12px; cursor: pointer;
+        }
+        .install-banner img { width: 44px; height: 44px; border-radius: 10px; }
+
+        .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .filter-grid .form-group { margin-bottom: 0; }
+        .rep-section { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+        .rep-section h4 { margin: 0 0 8px; font-size: 0.95rem; color: #0f172a; }
+        .rtable { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .rtable th { background: #f1f5f9; color: #334155; font-weight: 800; padding: 6px 4px; text-align: right; border-bottom: 1px solid #cbd5e1; }
+        .rtable td { padding: 6px 4px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+        .rtable tr.total td { font-weight: 800; background: #f8fafc; border-top: 2px solid #cbd5e1; }
+        .rtable .n { text-align: left; white-space: nowrap; direction: ltr; }
+        .rtable th:last-child { text-align: left; }
+        .kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+        .kpi div { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 4px; text-align: center; font-size: 0.75rem; color: #475569; }
+        .kpi b { display: block; font-size: 1.05rem; margin-top: 4px; color: #0f172a; }
+        .print-head { display: none; }
+        .kind { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; font-weight: 800; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
+
+        @page { size: A4; margin: 12mm; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            header, .top-bar, #homeMain, .no-print, .screen:not(#summaryScreen) { display: none !important; }
+            #summaryScreen { display: block !important; padding: 0; }
+            .print-head { display: block; text-align: center; margin-bottom: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
+            .print-head h2 { margin: 0; font-size: 18pt; }
+            .rep-section, .kpi div { border: 1px solid #94a3b8; break-inside: avoid; box-shadow: none; }
+            .rtable { font-size: 9.5pt; }
+            .rtable th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="headerTitle">⚙️ سيستم إدارة الورشة</h1>
+    <button class="back-btn" id="backBtn" onclick="goBack()">رجوع ↩</button>
+</header>
+
+<div class="top-bar" id="topBar">
+    <div>مواتير بالورشة <span id="topMotors" style="color:#38bdf8">0</span></div>
+    <div>عليه دين (لينا) <span id="topReceivable" style="color:#4ade80">0 ج</span></div>
+    <div>له دين (علينا) <span id="topPayable" style="color:#f87171">0 ج</span></div>
+</div>
+
+<datalist id="clientsList"></datalist>
+
+<!-- ======================= الرئيسية ======================= -->
+<div id="homeMain">
+    <div class="install-banner" id="installBanner" onclick="installApp()">
+        <img src="icon-192.png" alt="">
+        <div>
+            <div style="font-weight:800; font-size:0.95rem;">📲 ثبّت البرنامج على الموبايل</div>
+            <div style="font-size:0.78rem; opacity:0.9;">يبقى أيقونة على الشاشة ويفتح من غير نت ومن غير رابط</div>
+        </div>
+    </div>
+    <div class="backup-alert" id="backupAlert" onclick="shareBackup()">
+        <div style="font-size:1.8rem;">⚠️</div>
+        <div>
+            <div style="font-weight:800; color:#991b1b; font-size:0.92rem;" id="backupAlertText">لم يتم أخذ نسخة احتياطية بعد</div>
+            <div style="font-size:0.78rem; color:#b91c1c;">اضغط هنا لإرسال نسخة على الواتساب أو جوجل درايف</div>
+        </div>
+    </div>
+
+    <div class="section-title">الأقسام الرئيسية</div>
+    <div class="grid-menu">
+        <div class="icon-card" onclick="openScreen('inScreen', '📥 المواتير والشغل الداخل')">
+            <div class="icon-emoji">⚙️</div><div class="icon-title">المواتير والشغل الداخل</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('outScreen', '📤 الشغل الخارج وما تم')">
+            <div class="icon-emoji">✅</div><div class="icon-title">الشغل الخارج وما تم فيه</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('clientsScreen', '👥 العملاء')">
+            <div class="icon-emoji">👥</div><div class="icon-title">العملاء وكشف الحساب</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('cashScreen', '💵 التحصيل النقدي')">
+            <div class="icon-emoji">💵</div><div class="icon-title">التحصيل النقدي</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('walletScreen', '📱 فودافون وإنستا')">
+            <div class="icon-emoji">📱</div><div class="icon-title">فودافون وإنستاباي</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('receivableScreen', '🔴 عليه دين (لينا بره)')">
+            <div class="icon-emoji">🔴</div><div class="icon-title">عليه دين (فلوس لينا)</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('payableScreen', '🟠 له دين (علينا للغير)')">
+            <div class="icon-emoji">🟠</div><div class="icon-title">له دين (فلوس علينا)</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('expScreen', '🛒 المصروفات والمشتريات')">
+            <div class="icon-emoji">🛒</div><div class="icon-title">المصروفات والمشتريات</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('wagesScreen', '👷‍♂️ الأجور والصنايعية')">
+            <div class="icon-emoji">👷‍♂️</div><div class="icon-title">الأجور</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('summaryScreen', '📊 التقارير والحسابات')">
+            <div class="icon-emoji">📊</div><div class="icon-title">التقارير والحسابات</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('searchScreen', '🔍 البحث السريع')">
+            <div class="icon-emoji">🔍</div><div class="icon-title">بحث في العملاء والمعاملات</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('settingsScreen', '🛠️ الإعدادات والنسخ الاحتياطي')">
+            <div class="icon-emoji">🛠️</div><div class="icon-title">الإعدادات والنسخة الاحتياطية</div>
+        </div>
+    </div>
+
+    <div class="section-title">ربط جروب الواتساب</div>
+    <div class="wa-banner" onclick="openScreen('waScreen', '💬 ربط جروب فريق العمل')">
+        <div style="font-size:2rem;">💬</div>
+        <div>
+            <div style="font-weight:800; color:#14532d; font-size:0.95rem;">استيراد حركة من جروب فريق العمل</div>
+            <div style="font-size:0.78rem; color:#166534;">لصق رسالة الفريق ليقرأها النظام ويوزعها تلقائياً</div>
+        </div>
+    </div>
+
+    <div class="section-title">فريق العمل (متابعة شغل كل فني)</div>
+    <div class="grid-menu" id="workersGrid" style="grid-template-columns: repeat(2, 1fr);"></div>
+</div>
+
+<!-- ======================= الشغل الداخل ======================= -->
+<div id="inScreen" class="screen">
+    <div class="card">
+        <h3>تسجيل استلام مواتير (يدعم تعدد الأصناف)</h3>
+        <div class="form-group">
+            <label>اسم العميل (اكتب الاسم ليظهر رقمه تلقائياً)</label>
+            <input type="text" id="inClient" list="clientsList" oninput="autoFillPhone('inClient', 'inPhone')" placeholder="مثال: اجريتاج / النسر">
+        </div>
+        <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="inPhone" placeholder="01000000000"></div>
+        <label>الأصناف والكميات المستلمة (الصنف / العدد / الفني):</label>
+        <div id="inItemsContainer"></div>
+        <button class="btn btn-outline btn-small" onclick="addInItemRow()">+ إضافة صنف آخر</button>
+        <div class="form-group" style="margin-top:10px;"><label>دفعة مقدمة نقدية (إن وجدت)</label><input type="number" inputmode="numeric" id="inAdvance" value="0"></div>
+        <button class="btn btn-primary" onclick="saveJobIn()">حفظ الاستلام ➕</button>
+    </div>
+    <div class="list-title">الرصيد الموجود بالورشة حالياً:</div>
+    <div id="inList"></div>
+</div>
+
+<!-- ======================= الشغل الخارج ======================= -->
+<div id="outScreen" class="screen">
+    <div class="card">
+        <h3>تسليم شغل وتفاصيل الفاتورة</h3>
+        <div class="form-group">
+            <label>اختر العميل (لعرض رصيده بالورشة)</label>
+            <select id="outClientSelect" onchange="loadClientStock()"></select>
+        </div>
+        <div id="clientStockInfo" style="background:#eff6ff; padding:8px; border-radius:8px; font-size:0.82rem; margin-bottom:10px; display:none;"></div>
+        <div class="form-group"><label>الفني المنفذ</label><select id="outWorker" class="worker-select"></select></div>
+        <label>تفاصيل ما تم عمله (البيان / العدد / سعر الواحد):</label>
+        <div id="outRowsContainer"></div>
+        <button class="btn btn-outline btn-small" onclick="addOutRow()">+ إضافة بند شغل</button>
+        <div class="form-group" style="margin-top:10px;">
+            <label>خصم فنيين / خصم خاص (جنيه)</label>
+            <input type="number" inputmode="numeric" id="outDiscount" value="0" oninput="calcOutTotals()">
+        </div>
+        <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; font-weight:800;">
+            الصافي المطلوب: <span id="outNetTotal" style="color:var(--accent); font-size:1.1rem;">0</span> جنيه
+        </div>
+        <div class="form-group"><label>المبلغ المدفوع الآن (جنيه)</label><input type="number" inputmode="numeric" id="outPaid" value="0"></div>
+        <div class="form-group">
+            <label>طريقة الدفع</label>
+            <select id="outPayMethod">
+                <option value="نقدي">نقدي (كاش)</option>
+                <option value="فودافون كاش">فودافون كاش</option>
+                <option value="إنستاباي">إنستاباي</option>
+                <option value="آجل">آجل (يُرحل كله لـ عليه دين)</option>
+            </select>
+        </div>
+        <button class="btn btn-success" onclick="saveJobOut()">اعتماد التسليم وحفظ الفاتورة ✅</button>
+    </div>
+    <div class="list-title">سجل الأعمال المسلمة:</div>
+    <div id="outList"></div>
+</div>
+
+<!-- ======================= العملاء ======================= -->
+<div id="clientsScreen" class="screen">
+    <div class="card">
+        <h3>إضافة عميل جديد</h3>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="newClientName" placeholder="اسم العميل أو الشركة"></div>
+        <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="newClientPhone" placeholder="01000000000"></div>
+        <button class="btn btn-primary" onclick="addClient()">حفظ العميل 👤</button>
+    </div>
+    <div class="card" style="padding:10px;">
+        <input type="text" id="clientsFilter" oninput="renderClients()" placeholder="🔍 فلترة بالاسم أو الرقم...">
+    </div>
+    <div id="clientsListBox"></div>
+</div>
+
+<div id="clientScreen" class="screen">
+    <div id="clientDetail"></div>
+</div>
+
+<!-- ======================= التحصيل ======================= -->
+<div id="cashScreen" class="screen">
+    <div class="card">
+        <h3>تسجيل تحصيل نقدي (كاش)</h3>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="cashClient" list="clientsList"></div>
+        <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="cashAmount"></div>
+        <div class="form-group"><label>البيان</label><input type="text" id="cashNote" placeholder="سداد حساب / دفعة"></div>
+        <button class="btn btn-primary" onclick="addPayment('نقدي', 'cashClient', 'cashAmount', 'cashNote')">حفظ التحصيل النقدي 💵</button>
+    </div>
+    <div id="cashList"></div>
+</div>
+
+<div id="walletScreen" class="screen">
+    <div class="card">
+        <h3>تحصيل إلكتروني (فودافون كاش / إنستاباي)</h3>
+        <div class="form-group">
+            <label>المحفظة / الحساب</label>
+            <select id="walletType">
+                <option value="فودافون كاش">فودافون كاش</option>
+                <option value="إنستاباي">إنستاباي</option>
+            </select>
+        </div>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="walletClient" list="clientsList"></div>
+        <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="walletAmount"></div>
+        <div class="form-group"><label>رقم العملية / ملاحظة</label><input type="text" id="walletNote"></div>
+        <button class="btn btn-primary" onclick="addWalletPayment()">حفظ التحويل 📱</button>
+    </div>
+    <div id="walletList"></div>
+</div>
+
+<!-- ======================= الديون ======================= -->
+<div id="receivableScreen" class="screen">
+    <div class="card" style="background:#fef2f2; border:1px solid #fecaca;">
+        <h3 style="margin:0; color:#991b1b;">إجمالي عليه دين (فلوس لينا بره): <span id="recTotalDisplay">0</span> ج</h3>
+    </div>
+    <div class="card">
+        <h4>إضافة دين جديد على عميل</h4>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="recName" list="clientsList"></div>
+        <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="recAmount"></div>
+        <div class="form-group"><label>السبب / البيان</label><input type="text" id="recNote"></div>
+        <button class="btn btn-danger" onclick="addManualDebt('receivable')">تسجيل دين على عميل 🔴</button>
+    </div>
+    <div id="receivableList"></div>
+</div>
+
+<div id="payableScreen" class="screen">
+    <div class="card" style="background:#fff7ed; border:1px solid #fed7aa;">
+        <h3 style="margin:0; color:#9a3412;">إجمالي له دين (فلوس علينا): <span id="payTotalDisplay">0</span> ج</h3>
+    </div>
+    <div class="card">
+        <h4>تسجيل مستحقات لتاجر / مورد / فني</h4>
+        <div class="form-group"><label>الاسم (تاجر / مورد / فني)</label><input type="text" id="payName"></div>
+        <div class="form-group"><label>المبلغ المستحق له (جنيه)</label><input type="number" inputmode="numeric" id="payAmount"></div>
+        <div class="form-group"><label>البيان (سلك / بلي / مستحقات)</label><input type="text" id="payNote"></div>
+        <button class="btn btn-primary" style="background:#ea580c;" onclick="addManualDebt('payable')">حفظ مستحقات له 🟠</button>
+    </div>
+    <div id="payableList"></div>
+</div>
+
+<!-- ======================= المصروفات والأجور ======================= -->
+<div id="expScreen" class="screen">
+    <div class="card">
+        <h3>تسجيل مصروفات أو مشتريات خامات</h3>
+        <div class="form-group">
+            <label>النوع</label>
+            <select id="expCategory">
+                <option value="مشتريات خامات">مشتريات خامات (سلك/بلي/ورنيش)</option>
+                <option value="مصروفات ورشة">مصروفات ورشة (كهرباء/إيجار/نثريات)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>البيان / الصنف</label><input type="text" id="expItem"></div>
+        <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="expAmount"></div>
+        <button class="btn btn-primary" onclick="addExpense()">حفظ المصروف 🛒</button>
+    </div>
+    <div id="expList"></div>
+</div>
+
+<div id="wagesScreen" class="screen">
+    <div class="card">
+        <h3>تسجيل أجور وسُلف فريق العمل</h3>
+        <div class="form-group"><label>الفني / العامل</label><select id="wageWorker" class="worker-select"></select></div>
+        <div class="form-group">
+            <label>نوع الصرف</label>
+            <select id="wageType">
+                <option value="يومية / أسبوعية">يومية / أسبوعية</option>
+                <option value="سلفة">سلفة</option>
+                <option value="نسبة شغل">نسبة شغل</option>
+            </select>
+        </div>
+        <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="wageAmount"></div>
+        <button class="btn btn-primary" onclick="addWage()">حفظ الأجر 👷‍♂️</button>
+    </div>
+    <div id="wagesList"></div>
+</div>
+
+<!-- ======================= التقارير ======================= -->
+<div id="summaryScreen" class="screen">
+    <div class="card no-print">
+        <h3 style="margin-bottom:8px;">🔎 فلترة التقرير</h3>
+        <div class="filter-grid">
+            <div class="form-group">
+                <label>المدة</label>
+                <select id="repPeriod" onchange="repPeriodChanged()">
+                    <option value="thisMonth">الشهر الحالي</option>
+                    <option value="lastMonth">الشهر اللي فات</option>
+                    <option value="month">شهر معيّن</option>
+                    <option value="range">فترة محددة (من - إلى)</option>
+                    <option value="today">النهارده</option>
+                    <option value="week">آخر 7 أيام</option>
+                    <option value="all">من أول البرنامج</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>العامل / الفني</label>
+                <select id="repWorker" onchange="renderReport()"></select>
+            </div>
+            <div class="form-group" id="repMonthGroup" style="display:none; grid-column: span 2;">
+                <label>اختار الشهر</label>
+                <input type="month" id="repMonth" onchange="renderReport()">
+            </div>
+            <div class="form-group" id="repFromGroup" style="display:none;">
+                <label>من يوم</label>
+                <input type="date" id="repFrom" onchange="renderReport()">
+            </div>
+            <div class="form-group" id="repToGroup" style="display:none;">
+                <label>إلى يوم</label>
+                <input type="date" id="repTo" onchange="renderReport()">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>الدين يعتبر متأخر بعد</label>
+                <select id="repOverdue" onchange="renderReport()">
+                    <option value="15">15 يوم</option>
+                    <option value="30" selected>30 يوم (شهر)</option>
+                    <option value="60">60 يوم</option>
+                    <option value="90">90 يوم</option>
+                </select>
+            </div>
+        </div>
+        <div class="flex-actions" style="margin-top:10px;">
+            <button class="btn btn-primary" style="flex:1; margin:0;" onclick="printReport()">🖨️ طباعة / حفظ PDF</button>
+            <button class="btn btn-whatsapp" style="flex:1; margin:0;" onclick="shareReportWa()">💬 ملخص واتساب</button>
+        </div>
+    </div>
+
+    <div id="reportBody"></div>
+
+    <div class="card no-print">
+        <h4>💾 النسخ الاحتياطي</h4>
+        <button class="btn btn-whatsapp" onclick="shareBackup()">إرسال نسخة احتياطية (واتساب / درايف / إيميل) 📤</button>
+        <button class="btn btn-outline" onclick="openScreen('settingsScreen', '🛠️ الإعدادات والنسخ الاحتياطي')">استرجاع نسخة وباقي الإعدادات ⬅️</button>
+    </div>
+</div>
+
+<!-- ======================= البحث السريع ======================= -->
+<div id="searchScreen" class="screen">
+    <div class="card">
+        <label>ابحث بالاسم أو المبلغ أو التاريخ أو رقم الفاتورة</label>
+        <input type="search" id="searchInput" oninput="searchClients()" placeholder="مثال: النسر  /  2000  /  15/12  /  2026-12">
+        <div class="filter-grid" style="margin-top:8px;">
+            <div class="form-group">
+                <label>نوع الحركة</label>
+                <select id="searchKind" onchange="searchClients()">
+                    <option value="">الكل</option>
+                    <option value="inv">فواتير تسليم</option>
+                    <option value="pay">تحصيلات</option>
+                    <option value="rec">ديون لينا</option>
+                    <option value="payable">ديون علينا</option>
+                    <option value="exp">مصروفات</option>
+                    <option value="wage">أجور وسُلف</option>
+                    <option value="in">استلام مواتير</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>الترتيب</label>
+                <select id="searchSort" onchange="searchClients()">
+                    <option value="new">الأحدث الأول</option>
+                    <option value="old">الأقدم الأول</option>
+                    <option value="big">المبلغ الأكبر</option>
+                </select>
+            </div>
+        </div>
+        <div class="muted" style="margin-top:6px;">ممكن تكتب أكتر من كلمة، مثال: «النسر 2000» أو «أبوبكر 12/2026».</div>
+    </div>
+    <div id="searchResults"></div>
+</div>
+
+<!-- ======================= الإعدادات ======================= -->
+<div id="settingsScreen" class="screen">
+    <div class="card">
+        <h3>🏷️ اسم الورشة</h3>
+        <div class="form-group"><input type="text" id="shopNameInput" placeholder="مثال: ورشة النسر للف المواتير"></div>
+        <button class="btn btn-primary" onclick="saveShopName()">حفظ الاسم</button>
+        <div class="muted" style="margin-top:6px;">بيظهر فوق في البرنامج وفي رسايل الواتساب للعملاء.</div>
+    </div>
+    <div class="card">
+        <h3>👨‍🔧 الفنيين وفريق العمل</h3>
+        <div style="display:flex; gap:6px;">
+            <input type="text" id="newWorkerName" placeholder="اسم الفني الجديد">
+            <button class="btn btn-primary btn-small" style="white-space:nowrap" onclick="addWorker()">+ إضافة</button>
+        </div>
+        <div id="workersListBox" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+        <h3>💾 النسخة الاحتياطية</h3>
+        <div class="muted" id="lastBackupInfo" style="margin-bottom:8px;"></div>
+        <button class="btn btn-whatsapp" onclick="shareBackup()">إرسال نسخة احتياطية (واتساب / درايف / إيميل) 📤</button>
+        <button class="btn btn-outline" onclick="downloadBackup()">حفظ نسخة على الموبايل ⬇️</button>
+        <label class="btn btn-outline" style="margin-top:8px; cursor:pointer; color:var(--primary); font-size:0.95rem;">
+            استرجاع نسخة احتياطية ⬆️
+            <input type="file" accept=".json,application/json,text/plain" onchange="importData(event)" style="display:none;">
+        </label>
+        <div class="muted" style="margin-top:8px; line-height:1.6">
+            البيانات محفوظة جوه الموبايل نفسه. ابعت نسخة لنفسك على الواتساب أو جوجل درايف كل يومين تلاتة، عشان لو الموبايل ضاع أو اتمسح تقدر ترجّع كل حاجة من آخر نسخة.
+        </div>
+    </div>
+</div>
+
+<!-- ======================= الواتساب ======================= -->
+<div id="waScreen" class="screen">
+    <div class="card">
+        <h3>1. الصق رسالة جروب فريق العمل</h3>
+        <div class="form-group"><label>الفني مرسل الرسالة:</label><select id="waWorker" class="worker-select"></select></div>
+        <textarea id="waInput" rows="3" placeholder="مثال: دخول 10 ماتور بيفت من اجريتاج&#10;أو: خروج لف 4 ماتور في 2000 وصيانة 5 في 500 لـ اجريتاج"></textarea>
+        <button class="btn btn-success" onclick="parseWaMessage()">تحليل الرسالة تلقائياً ⚡</button>
+
+        <div id="waPreview" style="display:none; margin-top:12px; border:2px dashed #22c55e; padding:10px; border-radius:10px; background:#f0fdf4;">
+            <h4 style="margin:0 0 8px; color:#15803d;">🔍 ما فهمه البرنامج (عدّل إذا لزم الأمر):</h4>
+            <div class="form-group">
+                <label>نوع الحركة:</label>
+                <select id="waType" onchange="waTypeChanged()">
+                    <option value="in">📥 استلام مواتير (شغل داخل)</option>
+                    <option value="out">📤 تسليم شغل (شغل خارج)</option>
+                    <option value="cash">💵 تحصيل نقدي</option>
+                    <option value="rec">🔴 عليه دين (لينا بره)</option>
+                    <option value="pay">🟠 له دين (علينا للغير)</option>
+                </select>
+            </div>
+            <div class="form-group"><label>اسم العميل / المورد:</label><input type="text" id="waClient" list="clientsList"></div>
+            <div class="form-group"><label>التفاصيل / الأصناف:</label><input type="text" id="waDetails"></div>
+            <div class="form-group" id="waQtyGroup"><label>عدد المواتير:</label><input type="number" inputmode="numeric" id="waQty" value="1"></div>
+            <div class="form-group" id="waAmountGroup"><label>المبلغ الإجمالي:</label><input type="number" inputmode="numeric" id="waAmount" value="0"></div>
+            <div class="form-group" id="waPaidGroup"><label>المدفوع كاش الآن (الباقي يتسجل عليه دين):</label><input type="number" inputmode="numeric" id="waPaid" value="0"></div>
+            <button class="btn btn-primary" onclick="confirmWaImport()">اعتماد وحفظ في النظام ✅</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>2. نماذج سريعة للفريق (اضغط للنسخ)</h3>
+        <button class="btn btn-outline" onclick="copyText('دخول 10 ماتور بيفت من اجريتاج')">نسخ صيغة الاستلام 📋</button>
+        <button class="btn btn-outline" onclick="copyText('خروج لف 4 ماتور في 2000 وصيانة 5 في 500 لـ اجريتاج')">نسخ صيغة التسليم التفصيلية 📋</button>
+        <button class="btn btn-outline" onclick="copyText('تحصيل 3000 نقدي من اجريتاج')">نسخ صيغة التحصيل 📋</button>
+    </div>
+</div>
+
+<!-- ======================= سجل الفني ======================= -->
+<div id="workerScreen" class="screen">
+    <div class="stat-grid">
+        <div class="stat-box"><div>عدد العمليات</div><div class="stat-val" id="wCount">0</div></div>
+        <div class="stat-box"><div>إجمالي قيمة الشغل</div><div class="stat-val" style="color:var(--success)" id="wTotal">0 ج</div></div>
+        <div class="stat-box"><div>مواتير معاه بالورشة</div><div class="stat-val" style="color:var(--accent)" id="wStock">0</div></div>
+        <div class="stat-box"><div>أجور وسُلف اتصرفت له</div><div class="stat-val" style="color:var(--warning)" id="wWages">0 ج</div></div>
+    </div>
+    <div id="workerHistory"></div>
+</div>
+
+<script>
+/* ================= البيانات ================= */
+const DB_KEY = 'workshopDB_v5';
+const DEFAULT_WORKERS = ['أبوبكر', 'محمد شريف', 'علي محروس', 'زياد شريف'];
+
+function normalize(d) {
+    d = (d && typeof d === 'object') ? d : {};
+    d.clients = (d.clients && typeof d.clients === 'object' && !Array.isArray(d.clients)) ? d.clients : {};
+    ['stock', 'deliveries', 'payments', 'debts', 'expenses', 'wages', 'intake'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+    if (!Array.isArray(d.workers) || d.workers.length === 0) d.workers = [...DEFAULT_WORKERS];
+    d.meta = d.meta || {};
+    return d;
+}
+function loadDB() {
+    try { return normalize(JSON.parse(localStorage.getItem(DB_KEY))); }
+    catch (e) { return normalize(null); }
+}
+let db = loadDB();
+
+function saveDB() {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+    catch (e) { alert('⚠️ تعذر الحفظ على الموبايل (المساحة ممتلئة). ابعت نسخة احتياطية فوراً.'); }
+    updateTopBar();
+}
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayStr = () => new Date().toLocaleDateString('ar-EG');
+const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = s => encodeURIComponent(String(s ?? '')).replace(/'/g, '%27');
+const dec = s => decodeURIComponent(s);
+const sameId = (a, b) => String(a) === String(b);
+const num = id => Number(document.getElementById(id).value) || 0;
+const val = id => document.getElementById(id).value.trim();
+function stamp(o) { o.id = o.id || uid(); o.ts = Date.now(); o.date = todayStr(); return o; }
+function shopName() { return db.meta.shopName || 'الورشة'; }
+
+/* ================= حسابات مساعدة ================= */
+const openRem = d => Math.max(0, (Number(d.amount) || 0) - (Number(d.paid) || 0));
+function clientReceivable(name) {
+    return db.debts.filter(d => d.type === 'receivable' && d.name === name).reduce((s, d) => s + openRem(d), 0);
+}
+function clientStockText(name) {
+    return db.stock.filter(s => s.client === name && s.qty > 0).map(s => `${s.qty} ${s.item}`).join(' + ');
+}
+function allClientNames() {
+    const set = new Set(Object.keys(db.clients));
+    db.stock.forEach(s => set.add(s.client));
+    db.debts.filter(d => d.type === 'receivable').forEach(d => set.add(d.name));
+    db.deliveries.forEach(d => set.add(d.client));
+    set.delete(''); set.delete(undefined);
+    return [...set].sort((a, b) => a.localeCompare(b, 'ar'));
+}
+function ensureClient(name, phone) {
+    if (!name) return;
+    if (phone) db.clients[name] = phone;
+    else if (!(name in db.clients)) db.clients[name] = '';
+}
+// يخصم مبلغ من ديون العميل (الأقدم أولاً) ويرجع تفاصيل الخصم
+function applyToReceivables(client, amount) {
+    const applied = [];
+    let left = amount;
+    const open = db.debts.filter(d => d.type === 'receivable' && d.name === client && openRem(d) > 0)
+        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    for (const d of open) {
+        if (left <= 0) break;
+        const take = Math.min(openRem(d), left);
+        d.paid = (Number(d.paid) || 0) + take;
+        left -= take;
+        applied.push({ debtId: d.id, amount: take });
+    }
+    return applied;
+}
+function reverseApplied(rec) {
+    (rec.applied || []).forEach(a => {
+        const d = db.debts.find(x => sameId(x.id, a.debtId));
+        if (d) d.paid = Math.max(0, (Number(d.paid) || 0) - a.amount);
+    });
+}
+
+/* ================= الواجهة العامة ================= */
+function updateTopBar() {
+    const totalMotors = db.stock.reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+    const recTotal = db.debts.filter(d => d.type === 'receivable').reduce((s, d) => s + openRem(d), 0);
+    const payTotal = db.debts.filter(d => d.type === 'payable').reduce((s, d) => s + openRem(d), 0);
+    document.getElementById('topMotors').innerText = fmt(totalMotors);
+    document.getElementById('topReceivable').innerText = fmt(recTotal) + ' ج';
+    document.getElementById('topPayable').innerText = fmt(payTotal) + ' ج';
+    document.getElementById('clientsList').innerHTML = allClientNames().map(c => `<option value="${esc(c)}">`).join('');
+    if (!currentScreen) document.getElementById('headerTitle').innerText = '⚙️ ' + (db.meta.shopName || 'سيستم إدارة الورشة');
+    updateBackupAlert();
+}
+
+function autoFillPhone(nameInputId, phoneInputId) {
+    const name = val(nameInputId);
+    if (db.clients[name]) document.getElementById(phoneInputId).value = db.clients[name];
+}
+
+let currentScreen = null, prevScreen = null, currentClient = null, currentWorker = null;
+
+function openScreen(screenId, title, keepPrev) {
+    prevScreen = keepPrev ? currentScreen : null;
+    currentScreen = screenId;
+    document.getElementById('homeMain').style.display = 'none';
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.getElementById('headerTitle').innerText = title;
+    document.getElementById('backBtn').style.display = 'block';
+    window.scrollTo(0, 0);
+    refreshAll();
+}
+
+function goHome() {
+    currentScreen = null; prevScreen = null; currentClient = null; currentWorker = null;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('homeMain').style.display = 'block';
+    document.getElementById('backBtn').style.display = 'none';
+    window.scrollTo(0, 0);
+    updateTopBar();
+    renderWorkersGrid();
+}
+
+function goBack() {
+    if (currentScreen === 'clientScreen' && prevScreen) {
+        const titles = { clientsScreen: '👥 العملاء', searchScreen: '🔍 البحث السريع', receivableScreen: '🔴 عليه دين (لينا بره)' };
+        openScreen(prevScreen, titles[prevScreen] || '👥 العملاء');
+    } else goHome();
+}
+
+function sendWhatsApp(phone, message) {
+    phone = String(phone || '');
+    if (!phone) { alert('لا يوجد رقم هاتف مسجل لهذا العميل. ضيفه من شاشة العملاء.'); return; }
+    let p = phone.replace(/\D/g, '');
+    if (p.startsWith('01')) p = '2' + p;
+    window.open(`https://wa.me/${p}?text=${encodeURIComponent(message)}`, '_blank');
+}
+
+function workerOptions(selected) {
+    let list = [...db.workers];
+    if (selected && !list.includes(selected)) list.push(selected);
+    return list.map(w => `<option value="${esc(w)}" ${w === selected ? 'selected' : ''}>${esc(w)}</option>`).join('');
+}
+function fillWorkerSelects() {
+    document.querySelectorAll('select.worker-select').forEach(sel => {
+        const cur = sel.value;
+        sel.innerHTML = workerOptions(db.workers.includes(cur) ? cur : db.workers[0]);
+    });
+}
+
+function renderWorkersGrid() {
+    document.getElementById('workersGrid').innerHTML = db.workers.map(w => `
+        <div class="icon-card" onclick="openWorkerScreen('${enc(w)}')">
+            <div class="icon-emoji">👨‍🔧</div>
+            <div class="icon-title">${esc(w)}</div>
+        </div>`).join('') || '<div class="empty">ضيف الفنيين من الإعدادات</div>';
+}
+
+/* ================= الاستلام (شغل داخل) ================= */
+function addInItemRow(item = '', qty = 1, worker = '') {
+    const div = document.createElement('div');
+    div.className = 'row-in-item';
+    div.innerHTML = `
+        <input type="text" class="in-item-name" placeholder="نوع الموتور" value="${esc(item)}">
+        <input type="number" inputmode="numeric" class="in-item-qty" placeholder="العدد" value="${esc(qty)}">
+        <select class="in-item-worker">${workerOptions(worker || db.workers[0])}</select>
+        <button class="btn btn-danger btn-small" onclick="this.parentElement.remove()">✕</button>`;
+    document.getElementById('inItemsContainer').appendChild(div);
+}
+
+function saveJobIn() {
+    const client = val('inClient');
+    const phone = val('inPhone');
+    const advance = num('inAdvance');
+    if (!client) { alert('اكتب اسم العميل'); return; }
+
+    const rows = [...document.querySelectorAll('#inItemsContainer .row-in-item')].map(r => ({
+        item: r.querySelector('.in-item-name').value.trim(),
+        qty: Number(r.querySelector('.in-item-qty').value) || 0,
+        worker: r.querySelector('.in-item-worker').value
+    })).filter(r => r.item && r.qty > 0);
+    if (rows.length === 0) { alert('أضف صنفاً واحداً على الأقل'); return; }
+
+    ensureClient(client, phone);
+    rows.forEach(r => {
+        const existing = db.stock.find(s => s.client === client && s.item === r.item && s.worker === r.worker);
+        if (existing) { existing.qty += r.qty; existing.ts = Date.now(); existing.date = todayStr(); }
+        else db.stock.unshift(stamp({ client, item: r.item, qty: r.qty, worker: r.worker }));
+        db.intake.unshift(stamp({ client, item: r.item, qty: r.qty, worker: r.worker }));
+    });
+    if (advance > 0) {
+        const p = stamp({ client, amount: advance, method: 'نقدي', note: 'دفعة مقدمة استلام' });
+        if (clientReceivable(client) > 0 && confirm(`على ${client} دين قديم ${fmt(clientReceivable(client))} ج.\nتخصم الدفعة المقدمة من الدين القديم؟`)) {
+            p.applied = applyToReceivables(client, advance);
+        }
+        db.payments.unshift(p);
+    }
+    saveDB();
+    ['inClient', 'inPhone'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('inAdvance').value = '0';
+    document.getElementById('inItemsContainer').innerHTML = '';
+    addInItemRow();
+    refreshAll();
+    alert('تم تسجيل الاستلام في رصيد الورشة ✅');
+}
+
+function stockWa(encName) {
+    const name = dec(encName);
+    sendWhatsApp(db.clients[name], `أهلاً أ/ ${name}\nرصيدكم الحالي في ${shopName()}: ${clientStockText(name) || 'لا يوجد'}`);
+}
+
+function editStockQty(id) {
+    const s = db.stock.find(x => sameId(x.id, id));
+    if (!s) return;
+    const v = prompt(`تعديل عدد (${s.item}) لـ ${s.client}:\nاكتب 0 للحذف`, s.qty);
+    if (v === null) return;
+    const q = Number(v);
+    if (isNaN(q) || q < 0) return;
+    if (q === 0) db.stock = db.stock.filter(x => !sameId(x.id, id));
+    else s.qty = q;
+    saveDB(); refreshAll();
+}
+
+/* ================= التسليم (شغل خارج) ================= */
+function addOutRow(desc = '', qty = 1, price = 0) {
+    const div = document.createElement('div');
+    div.className = 'row-item';
+    div.innerHTML = `
+        <input type="text" class="out-desc" placeholder="ما تم (لف/صيانة)" value="${esc(desc)}">
+        <input type="number" inputmode="numeric" class="out-qty" placeholder="العدد" value="${esc(qty)}" oninput="calcOutTotals()">
+        <input type="number" inputmode="numeric" class="out-price" placeholder="السعر" value="${price || ''}" oninput="calcOutTotals()">
+        <button class="btn btn-danger btn-small" onclick="this.parentElement.remove(); calcOutTotals();">✕</button>`;
+    document.getElementById('outRowsContainer').appendChild(div);
+    calcOutTotals();
+}
+
+function calcOutTotals() {
+    let sum = 0;
+    document.querySelectorAll('#outRowsContainer .row-item').forEach(r => {
+        sum += (Number(r.querySelector('.out-qty').value) || 0) * (Number(r.querySelector('.out-price').value) || 0);
+    });
+    const net = Math.max(0, sum - num('outDiscount'));
+    document.getElementById('outNetTotal').innerText = fmt(net);
+    return net;
+}
+
+function loadClientStock() {
+    const client = document.getElementById('outClientSelect').value;
+    const box = document.getElementById('clientStockInfo');
+    if (!client) { box.style.display = 'none'; return; }
+    const st = clientStockText(client);
+    const debt = clientReceivable(client);
+    let html = st ? `<strong>رصيد العميل بالورشة:</strong> ${esc(st)}` : 'لا يوجد مواتير لهذا العميل بالورشة';
+    if (debt > 0) html += `<br><strong style="color:var(--danger)">عليه دين سابق: ${fmt(debt)} ج</strong>`;
+    box.innerHTML = html;
+    box.style.display = 'block';
+}
+
+function saveJobOut() {
+    const client = document.getElementById('outClientSelect').value;
+    if (!client) { alert('اختر العميل أولاً'); return; }
+    const worker = document.getElementById('outWorker').value;
+    const discount = num('outDiscount');
+    const paid = num('outPaid');
+    const method = document.getElementById('outPayMethod').value;
+
+    const items = [];
+    let subTotal = 0, totalQty = 0;
+    document.querySelectorAll('#outRowsContainer .row-item').forEach(r => {
+        const desc = r.querySelector('.out-desc').value.trim();
+        const qty = Number(r.querySelector('.out-qty').value) || 0;
+        const price = Number(r.querySelector('.out-price').value) || 0;
+        if (desc && qty > 0) { items.push({ desc, qty, price }); subTotal += qty * price; totalQty += qty; }
+    });
+    if (items.length === 0) { alert('أضف بنداً واحداً على الأقل'); return; }
+
+    const netTotal = Math.max(0, subTotal - discount);
+    const actualPaid = method === 'آجل' ? 0 : paid;
+    if (actualPaid > netTotal && !confirm(`المدفوع (${fmt(actualPaid)}) أكبر من الصافي (${fmt(netTotal)}).\nتكمل برضه؟ (الزيادة هتتسجل تحصيل)`)) return;
+
+    // خصم المواتير من رصيد العميل بالورشة مع حفظ اللي اتخصم لو احتجنا نلغي الفاتورة
+    const taken = [];
+    let rem = totalQty;
+    [...db.stock].reverse().forEach(s => {
+        if (s.client === client && s.qty > 0 && rem > 0) {
+            const take = Math.min(s.qty, rem);
+            s.qty -= take; rem -= take;
+            taken.push({ item: s.item, qty: take, worker: s.worker });
+        }
+    });
+    db.stock = db.stock.filter(s => s.qty > 0);
+
+    const debtAmount = Math.max(0, netTotal - actualPaid);
+    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken });
+    inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
+    db.deliveries.unshift(inv);
+
+    if (actualPaid > 0) db.payments.unshift(stamp({ client, amount: actualPaid, method, note: `فاتورة #${inv.no}`, ref: inv.id }));
+    if (debtAmount > 0) {
+        db.debts.unshift(stamp({
+            type: 'receivable', name: client, amount: debtAmount, paid: 0, ref: inv.id,
+            note: `باقي فاتورة #${inv.no}: ` + items.map(i => `${i.qty} ${i.desc}`).join(' + ')
+        }));
+    }
+    saveDB();
+    document.getElementById('outRowsContainer').innerHTML = '';
+    addOutRow();
+    document.getElementById('outDiscount').value = '0';
+    document.getElementById('outPaid').value = '0';
+    refreshAll();
+    let msg = `تم اعتماد الفاتورة #${inv.no} ✅`;
+    if (rem > 0) msg += `\n\nملحوظة: العدد المسلّم أكبر من رصيد العميل بالورشة بـ ${rem}.`;
+    if (db.clients[client] && confirm(msg + '\n\nتبعت الفاتورة للعميل على الواتساب دلوقتي؟')) sendInvoice(inv.id);
+    else if (!db.clients[client]) alert(msg);
+}
+
+function invoiceMessage(d) {
+    const lines = d.items.map(i => `• ${i.desc} (${i.qty} × ${fmt(i.price)}) = ${fmt(i.qty * i.price)} ج`).join('\n');
+    const remStock = clientStockText(d.client) || 'لا يوجد';
+    const debt = clientReceivable(d.client);
+    let m = `فاتورة تسليم من ${shopName()} ✅\nرقم الفاتورة: ${d.no || d.id}\nالعميل: ${d.client}\nالتاريخ: ${d.date}\n\n${lines}\n`;
+    if (Number(d.discount) > 0) m += `الخصم: ${fmt(d.discount)} ج\n`;
+    m += `الإجمالي: ${fmt(d.total)} ج\nالمدفوع: ${fmt(d.paid)} ج (${d.method})\n`;
+    if (debt > 0) m += `إجمالي المتبقي على حسابكم: ${fmt(debt)} ج\n`;
+    m += `المتبقي لكم بالورشة: ${remStock}`;
+    return m;
+}
+function sendInvoice(id) {
+    const d = db.deliveries.find(x => sameId(x.id, id));
+    if (d) sendWhatsApp(db.clients[d.client] || d.phone, invoiceMessage(d));
+}
+
+function deleteDelivery(id) {
+    const d = db.deliveries.find(x => sameId(x.id, id));
+    if (!d) return;
+    if (!confirm(`إلغاء الفاتورة #${d.no || d.id} لـ ${d.client}؟\nهيتم إرجاع المواتير لرصيد الورشة وحذف التحصيل والدين المرتبطين بيها.`)) return;
+    (d.taken || []).forEach(t => {
+        const ex = db.stock.find(s => s.client === d.client && s.item === t.item && s.worker === t.worker);
+        if (ex) ex.qty += t.qty;
+        else db.stock.unshift(stamp({ client: d.client, item: t.item, qty: t.qty, worker: t.worker }));
+    });
+    db.payments.filter(p => sameId(p.ref, d.id)).forEach(reverseApplied);
+    db.payments = db.payments.filter(p => !sameId(p.ref, d.id));
+    db.debts = db.debts.filter(x => !sameId(x.ref, d.id));
+    db.deliveries = db.deliveries.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+
+/* ================= التحصيل ================= */
+function addPayment(method, cId, aId, nId) {
+    const client = val(cId);
+    const amount = num(aId);
+    const note = val(nId);
+    if (!client || amount <= 0) { alert('أدخل الاسم والمبلغ'); return; }
+    ensureClient(client);
+    const p = stamp({ client, amount, method, note: note || 'تحصيل' });
+    const debt = clientReceivable(client);
+    if (debt > 0 && confirm(`على ${client} دين ${fmt(debt)} ج.\nتخصم المبلغ ده (${fmt(amount)} ج) من الدين؟`)) {
+        p.applied = applyToReceivables(client, amount);
+    }
+    db.payments.unshift(p);
+    saveDB();
+    [cId, aId, nId].forEach(id => document.getElementById(id).value = '');
+    refreshAll();
+}
+function addWalletPayment() { addPayment(document.getElementById('walletType').value, 'walletClient', 'walletAmount', 'walletNote'); }
+
+function deletePayment(id) {
+    const p = db.payments.find(x => sameId(x.id, id));
+    if (!p) return;
+    if (!confirm(`حذف تحصيل ${fmt(p.amount)} ج من ${p.client}؟` + (p.applied && p.applied.length ? '\nالمبلغ هيرجع تاني على دين العميل.' : ''))) return;
+    reverseApplied(p);
+    db.payments = db.payments.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+
+/* ================= الديون ================= */
+function addManualDebt(type) {
+    const r = type === 'receivable';
+    const name = val(r ? 'recName' : 'payName');
+    const amount = num(r ? 'recAmount' : 'payAmount');
+    const note = val(r ? 'recNote' : 'payNote');
+    if (!name || amount <= 0) { alert('أدخل الاسم والمبلغ'); return; }
+    if (r) ensureClient(name);
+    db.debts.unshift(stamp({ type, name, amount, paid: 0, note }));
+    saveDB();
+    [r ? 'recName' : 'payName', r ? 'recAmount' : 'payAmount', r ? 'recNote' : 'payNote'].forEach(id => document.getElementById(id).value = '');
+    refreshAll();
+}
+
+function settleDebt(id) {
+    const d = db.debts.find(x => sameId(x.id, id));
+    if (!d) return;
+    const rem = openRem(d);
+    const v = prompt(`المتبقي: ${fmt(rem)} جنيه.\nأدخل المبلغ المسدد الآن:`, rem);
+    if (v === null) return;
+    const amt = Number(v);
+    if (!amt || amt <= 0) return;
+    const pay = Math.min(rem, amt);
+    d.paid = (Number(d.paid) || 0) + pay;
+    if (d.type === 'receivable') {
+        let method = 'نقدي';
+        const m = prompt('طريقة الدفع:\n1 = نقدي\n2 = فودافون كاش\n3 = إنستاباي', '1');
+        if (m === '2') method = 'فودافون كاش'; else if (m === '3') method = 'إنستاباي';
+        db.payments.unshift(stamp({ client: d.name, amount: pay, method, note: 'سداد من عليه دين', applied: [{ debtId: d.id, amount: pay }] }));
+    } else {
+        db.expenses.unshift(stamp({ category: 'سداد دين للغير', item: `سداد لـ ${d.name}` + (d.note ? ` (${d.note})` : ''), amount: pay, applied: [{ debtId: d.id, amount: pay }] }));
+    }
+    saveDB(); refreshAll();
+}
+
+function deleteDebt(id) {
+    const d = db.debts.find(x => sameId(x.id, id));
+    if (!d) return;
+    if (!confirm(`حذف الدين (${fmt(openRem(d))} ج) الخاص بـ ${d.name} نهائياً؟`)) return;
+    db.debts = db.debts.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+
+/* ================= المصروفات والأجور ================= */
+function addExpense() {
+    const category = document.getElementById('expCategory').value;
+    const item = val('expItem');
+    const amount = num('expAmount');
+    if (!item || amount <= 0) { alert('أدخل البيان والمبلغ'); return; }
+    db.expenses.unshift(stamp({ category, item, amount }));
+    saveDB();
+    document.getElementById('expItem').value = ''; document.getElementById('expAmount').value = '';
+    refreshAll();
+}
+function deleteExpense(id) {
+    const e = db.expenses.find(x => sameId(x.id, id));
+    if (!e || !confirm(`حذف مصروف "${e.item}" (${fmt(e.amount)} ج)؟`)) return;
+    reverseApplied(e);
+    db.expenses = db.expenses.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+
+function addWage() {
+    const worker = document.getElementById('wageWorker').value;
+    const type = document.getElementById('wageType').value;
+    const amount = num('wageAmount');
+    if (!worker || amount <= 0) { alert('اختر الفني وأدخل المبلغ'); return; }
+    db.wages.unshift(stamp({ worker, type, amount }));
+    saveDB();
+    document.getElementById('wageAmount').value = '';
+    refreshAll();
+}
+function deleteWage(id) {
+    const w = db.wages.find(x => sameId(x.id, id));
+    if (!w || !confirm(`حذف (${w.type}) ${fmt(w.amount)} ج لـ ${w.worker}؟`)) return;
+    db.wages = db.wages.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+
+/* ================= العملاء ================= */
+function addClient() {
+    const name = val('newClientName');
+    const phone = val('newClientPhone');
+    if (!name) { alert('اكتب اسم العميل'); return; }
+    if (name in db.clients && !confirm('العميل ده موجود بالفعل. تحدّث رقمه؟')) return;
+    db.clients[name] = phone;
+    saveDB();
+    document.getElementById('newClientName').value = ''; document.getElementById('newClientPhone').value = '';
+    refreshAll();
+}
+
+function clientCard(name) {
+    const phone = db.clients[name] || '';
+    const debt = clientReceivable(name);
+    const st = clientStockText(name);
+    return `
+    <div class="item-box" onclick="openClient('${enc(name)}')" style="cursor:pointer">
+        <div class="item-header"><span>${esc(name)}</span><span class="muted">${esc(phone) || 'بدون رقم'}</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+            ${st ? `<span class="badge badge-in">بالورشة: ${esc(st)}</span>` : ''}
+            ${debt > 0 ? `<span class="badge badge-debt">عليه: ${fmt(debt)} ج</span>` : '<span class="badge badge-out">مفيش دين</span>'}
+        </div>
+    </div>`;
+}
+
+function renderClients() {
+    const q = val('clientsFilter').toLowerCase();
+    const names = allClientNames().filter(n => !q || n.toLowerCase().includes(q) || (db.clients[n] || '').includes(q));
+    document.getElementById('clientsListBox').innerHTML = names.map(clientCard).join('') || '<div class="empty">لا يوجد عملاء بعد</div>';
+}
+
+function openClient(encName) {
+    currentClient = dec(encName);
+    openScreen('clientScreen', '👤 ' + currentClient, true);
+}
+
+function clientStatementMsg(name) {
+    const st = clientStockText(name) || 'لا يوجد';
+    const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name && openRem(d) > 0);
+    const total = debts.reduce((s, d) => s + openRem(d), 0);
+    let m = `كشف حساب من ${shopName()}\nالعميل: ${name}\nالتاريخ: ${todayStr()}\n\nالمواتير الموجودة لكم بالورشة: ${st}\n`;
+    if (debts.length) {
+        m += `\nالمبالغ المتبقية:\n` + debts.map(d => `• ${d.note || 'دين'} (${d.date}): ${fmt(openRem(d))} ج`).join('\n');
+        m += `\n\nإجمالي المتبقي: ${fmt(total)} ج`;
+    } else m += `\nلا توجد مبالغ متبقية على حسابكم ✅`;
+    return m;
+}
+
+function statementWa(encName) {
+    const name = dec(encName);
+    sendWhatsApp(db.clients[name], clientStatementMsg(name));
+}
+
+function renderClientDetail() {
+    const name = currentClient;
+    if (!name) return;
+    const phone = db.clients[name] || '';
+    const stock = db.stock.filter(s => s.client === name);
+    const delivs = db.deliveries.filter(d => d.client === name);
+    const pays = db.payments.filter(p => p.client === name);
+    const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name);
+    const totalWork = delivs.reduce((s, d) => s + (Number(d.total) || 0), 0);
+    const totalPaid = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const debt = clientReceivable(name);
+
+    document.getElementById('clientDetail').innerHTML = `
+    <div class="card">
+        <div class="item-header" style="font-size:1.05rem"><span>${esc(name)}</span><span class="muted">${esc(phone) || 'بدون رقم'}</span></div>
+        <div class="flex-actions">
+            <button class="btn btn-whatsapp btn-small" onclick="sendWhatsApp(db.clients[currentClient], clientStatementMsg(currentClient))">كشف حساب واتساب 💬</button>
+            <button class="btn btn-outline btn-small" onclick="editClient()">تعديل ✏️</button>
+            <button class="btn btn-del btn-small" onclick="deleteClient()">حذف 🗑️</button>
+        </div>
+    </div>
+    <div class="stat-grid">
+        <div class="stat-box"><div>مواتير بالورشة</div><div class="stat-val" style="color:var(--accent)">${fmt(stock.reduce((s, x) => s + x.qty, 0))}</div></div>
+        <div class="stat-box"><div>عليه دين</div><div class="stat-val" style="color:var(--danger)">${fmt(debt)} ج</div></div>
+        <div class="stat-box"><div>إجمالي الشغل</div><div class="stat-val">${fmt(totalWork)} ج</div></div>
+        <div class="stat-box"><div>إجمالي المدفوع</div><div class="stat-val" style="color:var(--success)">${fmt(totalPaid)} ج</div></div>
+    </div>
+    <div class="list-title">المواتير بالورشة</div>
+    ${stock.map(s => `<div class="item-box"><div class="item-header"><span>${esc(s.item)}</span><span class="badge badge-in">${s.qty}</span></div><div class="muted">الفني: ${esc(s.worker)} | ${esc(s.date)}</div></div>`).join('') || '<div class="empty">لا يوجد</div>'}
+    <div class="list-title">الديون المفتوحة</div>
+    ${debts.filter(d => openRem(d) > 0).map(debtBox).join('') || '<div class="empty">لا يوجد</div>'}
+    <div class="list-title">الفواتير</div>
+    ${delivs.map(deliveryBox).join('') || '<div class="empty">لا يوجد</div>'}
+    <div class="list-title">التحصيلات</div>
+    ${pays.map(paymentBox).join('') || '<div class="empty">لا يوجد</div>'}`;
+}
+
+function editClient() {
+    const old = currentClient;
+    const newName = prompt('اسم العميل:', old);
+    if (newName === null) return;
+    const nn = newName.trim();
+    if (!nn) return;
+    const newPhone = prompt('رقم الواتساب:', db.clients[old] || '');
+    if (newPhone === null) return;
+    if (nn !== old) {
+        if (allClientNames().includes(nn) && !confirm(`فيه عميل اسمه "${nn}" بالفعل. تدمج الحسابين؟`)) return;
+        db.stock.forEach(s => { if (s.client === old) s.client = nn; });
+        db.deliveries.forEach(d => { if (d.client === old) d.client = nn; });
+        db.payments.forEach(p => { if (p.client === old) p.client = nn; });
+        db.debts.forEach(d => { if (d.type === 'receivable' && d.name === old) d.name = nn; });
+        delete db.clients[old];
+    }
+    db.clients[nn] = newPhone.trim();
+    currentClient = nn;
+    document.getElementById('headerTitle').innerText = '👤 ' + nn;
+    saveDB(); refreshAll();
+}
+
+function deleteClient() {
+    const name = currentClient;
+    const hasData = db.stock.some(s => s.client === name) || clientReceivable(name) > 0;
+    if (hasData) { alert('العميل ده عنده مواتير بالورشة أو دين مفتوح. خلّص حسابه الأول قبل الحذف.'); return; }
+    if (!confirm(`حذف العميل "${name}" من قائمة العملاء؟\n(الفواتير والتحصيلات القديمة هتفضل في السجلات)`)) return;
+    delete db.clients[name];
+    saveDB();
+    goBack();
+}
+
+/* ================= الفنيين والإعدادات ================= */
+function addWorker() {
+    const name = val('newWorkerName');
+    if (!name) return;
+    if (db.workers.includes(name)) { alert('الفني ده موجود بالفعل'); return; }
+    db.workers.push(name);
+    saveDB();
+    document.getElementById('newWorkerName').value = '';
+    refreshAll();
+}
+function removeWorker(encName) {
+    const name = dec(encName);
+    if (db.workers.length <= 1) { alert('لازم يفضل فني واحد على الأقل'); return; }
+    if (!confirm(`حذف "${name}" من قائمة الفنيين؟\n(شغله القديم هيفضل في السجلات)`)) return;
+    db.workers = db.workers.filter(w => w !== name);
+    saveDB(); refreshAll();
+}
+function saveShopName() {
+    db.meta.shopName = val('shopNameInput');
+    saveDB();
+    alert('تم حفظ اسم الورشة ✅');
+}
+
+/* ================= النسخ الاحتياطي ================= */
+function backupFileName() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `نسخة_الورشة_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+}
+function markBackup() { db.meta.lastBackup = Date.now(); saveDB(); refreshAll(); }
+
+async function shareBackup() {
+    const json = JSON.stringify(db);
+    const name = backupFileName();
+    try {
+        const file = new File([json], name, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'نسخة احتياطية - ' + shopName(), text: 'نسخة احتياطية من بيانات ' + shopName() + ' - ' + todayStr() });
+            markBackup();
+            return;
+        }
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+    }
+    downloadBackup();
+    alert('الموبايل ده مش بيدعم الإرسال المباشر، فاتحفظت النسخة في التنزيلات (Downloads).\nابعت الملف من هناك على الواتساب أو الدرايف.');
+}
+
+function downloadBackup() {
+    const blob = new Blob([JSON.stringify(db)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = backupFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    markBackup();
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        let data;
+        try { data = JSON.parse(e.target.result); } catch { alert('ملف غير صالح'); return; }
+        if (!data || typeof data !== 'object' || !Array.isArray(data.stock) || !Array.isArray(data.payments)) { alert('الملف ده مش نسخة احتياطية من البرنامج'); return; }
+        if (!confirm('استرجاع النسخة دي هيستبدل كل البيانات الحالية على الموبايل.\nمتأكد؟')) return;
+        try { localStorage.setItem(DB_KEY + '_before_restore', JSON.stringify(db)); } catch (err) { }
+        db = normalize(data);
+        saveDB(); refreshAll(); renderWorkersGrid();
+        alert('تم استرجاع النسخة الاحتياطية بنجاح ✅');
+    };
+    reader.readAsText(file);
+}
+
+function hasAnyData() { return db.stock.length || db.deliveries.length || db.payments.length || db.debts.length || db.expenses.length || db.wages.length; }
+function daysSinceBackup() { return db.meta.lastBackup ? Math.floor((Date.now() - db.meta.lastBackup) / 86400000) : null; }
+function updateBackupAlert() {
+    const box = document.getElementById('backupAlert');
+    const days = daysSinceBackup();
+    if (!hasAnyData() || (days !== null && days < 3)) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    document.getElementById('backupAlertText').innerText = days === null ? 'لم يتم أخذ نسخة احتياطية بعد' : `آخر نسخة احتياطية من ${days} يوم`;
+}
+
+/* ================= رسائل جروب الواتساب ================= */
+function parseWaMessage() {
+    const raw = val('waInput');
+    if (!raw) { alert('الصق رسالة الواتساب أولاً'); return; }
+    const text = raw.replace(/\n/g, ' ');
+
+    let type = 'in';
+    if (/خروج|تسليم|سلمت|لف|صيانة/.test(text)) type = 'out';
+    else if (/تحصيل|دفع|قبض|استلمت فلوس/.test(text)) type = 'cash';
+    else if (/عليه/.test(text)) type = 'rec';
+    else if (/له دين|علينا/.test(text)) type = 'pay';
+
+    let client = '';
+    const clientMatch = text.match(/(?:من|لـ|للـ|عند|ورشة|ل)\s+([^\d\n]+?)(?=$|\s+في|\s+بـ|\s+\d)/);
+    if (clientMatch) client = clientMatch[1].trim();
+    // لو الاسم يطابق عميل مسجل (حتى لو جزء منه) نستخدم المسجل
+    const known = allClientNames().find(n => text.includes(n));
+    if (known) client = known;
+
+    let amount = 0, qty = 1;
+    const nums = text.match(/\d+/g);
+    if (type === 'out') {
+        const pairs = [...text.matchAll(/(\d+)\s*(?:ماتور|موتور|مواتير|قطعة|ريشة)?\s*(?:في|×|\*|x)\s*(\d+)/g)];
+        if (pairs.length > 0) {
+            qty = 0;
+            pairs.forEach(p => { amount += Number(p[1]) * Number(p[2]); qty += Number(p[1]); });
+        } else if (nums) amount = Number(nums[nums.length - 1]);
+    } else if (type === 'in') {
+        if (nums) qty = Number(nums[0]);
+    } else if (nums) amount = Number(nums[0]);
+
+    let details = text.replace(/^(?:دخول|خروج|استلام|تسليم|تحصيل)\s*/, '');
+    if (client) details = details.split(client).join('').replace(/\s(?:من|لـ|للـ|عند|ورشة|ل)\s*$/, '').replace(/\s+/g, ' ').trim();
+    if (type === 'in') details = details.replace(/^\d+\s*/, '').replace(/^(?:ماتور|موتور|مواتير)\s*/, '').trim() || 'موتور';
+
+    document.getElementById('waType').value = type;
+    document.getElementById('waClient').value = client;
+    document.getElementById('waDetails').value = details;
+    document.getElementById('waAmount').value = amount;
+    document.getElementById('waQty').value = qty;
+    document.getElementById('waPaid').value = 0;
+    document.getElementById('waPreview').style.display = 'block';
+    waTypeChanged();
+}
+
+function waTypeChanged() {
+    const t = document.getElementById('waType').value;
+    document.getElementById('waQtyGroup').style.display = (t === 'in' || t === 'out') ? 'block' : 'none';
+    document.getElementById('waAmountGroup').style.display = t === 'in' ? 'none' : 'block';
+    document.getElementById('waPaidGroup').style.display = t === 'out' ? 'block' : 'none';
+    document.querySelector('#waQtyGroup label').innerText = t === 'in' ? 'عدد المواتير المستلمة:' : 'عدد المواتير الخارجة (تتخصم من رصيده بالورشة):';
+}
+
+function confirmWaImport() {
+    const worker = document.getElementById('waWorker').value;
+    const type = document.getElementById('waType').value;
+    const client = val('waClient') || 'عميل عام';
+    const details = val('waDetails');
+    const amount = num('waAmount');
+    const qty = num('waQty');
+
+    if (type === 'in') {
+        if (qty <= 0) { alert('اكتب عدد المواتير'); return; }
+        ensureClient(client);
+        const item = details || 'موتور';
+        const ex = db.stock.find(s => s.client === client && s.item === item && s.worker === worker);
+        if (ex) ex.qty += qty;
+        else db.stock.unshift(stamp({ client, item, qty, worker }));
+        db.intake.unshift(stamp({ client, item, qty, worker }));
+    } else if (type === 'out') {
+        if (amount <= 0 && !confirm('المبلغ صفر. تكمل؟')) return;
+        ensureClient(client);
+        const paid = Math.min(num('waPaid'), amount);
+        const taken = [];
+        let rem = qty;
+        [...db.stock].reverse().forEach(s => {
+            if (s.client === client && s.qty > 0 && rem > 0) {
+                const take = Math.min(s.qty, rem); s.qty -= take; rem -= take;
+                taken.push({ item: s.item, qty: take, worker: s.worker });
+            }
+        });
+        db.stock = db.stock.filter(s => s.qty > 0);
+        const inv = stamp({ client, phone: db.clients[client] || '', worker, items: [{ desc: details || 'شغل', qty: 1, price: amount }], discount: 0, total: amount, paid, method: paid > 0 ? 'نقدي' : 'آجل', taken });
+        inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
+        db.deliveries.unshift(inv);
+        if (paid > 0) db.payments.unshift(stamp({ client, amount: paid, method: 'نقدي', note: `فاتورة #${inv.no} (${worker})`, ref: inv.id }));
+        if (amount - paid > 0) db.debts.unshift(stamp({ type: 'receivable', name: client, amount: amount - paid, paid: 0, ref: inv.id, note: `باقي فاتورة #${inv.no}: ${details}` }));
+    } else if (type === 'cash') {
+        if (amount <= 0) { alert('اكتب المبلغ'); return; }
+        ensureClient(client);
+        const p = stamp({ client, amount, method: 'نقدي', note: `استلام (${worker}): ${details}` });
+        if (clientReceivable(client) > 0 && confirm(`على ${client} دين ${fmt(clientReceivable(client))} ج.\nتخصم المبلغ من الدين؟`)) p.applied = applyToReceivables(client, amount);
+        db.payments.unshift(p);
+    } else if (type === 'rec') {
+        if (amount <= 0) { alert('اكتب المبلغ'); return; }
+        ensureClient(client);
+        db.debts.unshift(stamp({ type: 'receivable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
+    } else if (type === 'pay') {
+        if (amount <= 0) { alert('اكتب المبلغ'); return; }
+        db.debts.unshift(stamp({ type: 'payable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
+    }
+    saveDB();
+    document.getElementById('waInput').value = '';
+    document.getElementById('waPreview').style.display = 'none';
+    alert(`تم تسجيل الحركة بنجاح باسم (${worker}) ✅`);
+}
+
+function copyText(str) {
+    const fallback = () => prompt('انسخ الصيغة دي:', str);
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(str).then(() => alert('تم نسخ الصيغة! الصقها في جروب فريق العمل 📋'), fallback);
+    } else fallback();
+}
+
+/* ================= سجل الفني ================= */
+function openWorkerScreen(encName) {
+    currentWorker = dec(encName);
+    openScreen('workerScreen', `👨‍🔧 سجل: ${currentWorker}`);
+}
+function renderWorker() {
+    const w = currentWorker;
+    if (!w) return;
+    const wStocks = db.stock.filter(s => s.worker === w);
+    const wDelivs = db.deliveries.filter(d => d.worker === w);
+    const wWages = db.wages.filter(x => x.worker === w);
+    document.getElementById('wCount').innerText = fmt(wDelivs.length);
+    document.getElementById('wTotal').innerText = fmt(wDelivs.reduce((s, d) => s + (Number(d.total) || 0), 0)) + ' ج';
+    document.getElementById('wStock').innerText = fmt(wStocks.reduce((s, x) => s + x.qty, 0));
+    document.getElementById('wWages').innerText = fmt(wWages.reduce((s, x) => s + x.amount, 0)) + ' ج';
+
+    let html = '<div class="list-title">مواتير معاه بالورشة:</div>';
+    html += wStocks.map(s => `<div class="item-box"><strong>${esc(s.client)}</strong>: ${s.qty} ${esc(s.item)} <span class="muted">(${esc(s.date)})</span></div>`).join('') || '<div class="empty">لا يوجد</div>';
+    html += '<div class="list-title">أعمال منفذة ومسلّمة:</div>';
+    html += wDelivs.map(d => `
+        <div class="item-box" style="border-right-color:var(--success)">
+            <div class="item-header"><span>${esc(d.client)}</span><span>${fmt(d.total)} ج</span></div>
+            <div>${d.items.map(i => `${esc(i.desc)} (${i.qty} × ${fmt(i.price)})`).join(' + ')}</div>
+            <div class="muted">${esc(d.date)}</div>
+        </div>`).join('') || '<div class="empty">لا يوجد شغل مسلّم مسجل بعد</div>';
+    html += '<div class="list-title">الأجور والسُلف:</div>';
+    html += wWages.map(wageBox).join('') || '<div class="empty">لا يوجد</div>';
+    document.getElementById('workerHistory').innerHTML = html;
+}
+
+/* ================= قوالب العرض ================= */
+function paymentBox(p) {
+    return `<div class="item-box" style="border-right-color:var(--success)">
+        <div class="item-header"><span>${esc(p.client)}</span><span>${fmt(p.amount)} ج</span></div>
+        <div class="muted">${esc(p.method)} | ${esc(p.date)}${p.note ? ' | ' + esc(p.note) : ''}${p.applied && p.applied.length ? ' | اتخصم من الدين' : ''}</div>
+        <div class="flex-actions"><button class="btn btn-del btn-small" onclick="deletePayment('${p.id}')">حذف 🗑️</button></div>
+    </div>`;
+}
+function debtBox(d) {
+    const rec = d.type === 'receivable';
+    return `<div class="item-box" style="border-right-color:${rec ? 'var(--danger)' : '#ea580c'}">
+        <div class="item-header"><span>${esc(d.name)}</span><span class="badge ${rec ? 'badge-debt' : ''}" style="${rec ? '' : 'background:#ffedd5;color:#9a3412'}">${rec ? 'متبقي' : 'له'}: ${fmt(openRem(d))} ج</span></div>
+        <div>${esc(d.note)} <span class="muted">(${esc(d.date)})${Number(d.paid) > 0 ? ` | اتدفع ${fmt(d.paid)} من ${fmt(d.amount)}` : ''}</span></div>
+        <div class="flex-actions">
+            ${rec ? `<button class="btn btn-success btn-small" onclick="settleDebt('${d.id}')">تحصيل دفعة 💵</button>
+                     <button class="btn btn-whatsapp btn-small" onclick="statementWa('${enc(d.name)}')">مطالبة واتساب 💬</button>`
+                  : `<button class="btn btn-primary btn-small" onclick="settleDebt('${d.id}')">سداد دفعة له 💸</button>`}
+            <button class="btn btn-del btn-small" onclick="deleteDebt('${d.id}')">🗑️</button>
+        </div>
+    </div>`;
+}
+function deliveryBox(d) {
+    return `<div class="item-box" style="border-right-color:var(--success)">
+        <div class="item-header"><span>#${esc(d.no || d.id)} - ${esc(d.client)} (${esc(d.worker)})</span><span>${fmt(d.total)} ج</span></div>
+        <div>${d.items.map(i => `${esc(i.desc)} (${i.qty} × ${fmt(i.price)})`).join(' | ')}</div>
+        <div class="muted">${esc(d.date)} | المدفوع: ${fmt(d.paid)} ج (${esc(d.method)})${Number(d.discount) > 0 ? ` | خصم ${fmt(d.discount)}` : ''}</div>
+        <div class="flex-actions">
+            <button class="btn btn-whatsapp btn-small" onclick="sendInvoice('${d.id}')">إرسال الفاتورة واتساب 💬</button>
+            <button class="btn btn-del btn-small" onclick="deleteDelivery('${d.id}')">إلغاء 🗑️</button>
+        </div>
+    </div>`;
+}
+function wageBox(w) {
+    return `<div class="item-box" style="border-right-color:var(--warning)">
+        <div class="item-header"><span>${esc(w.worker)} <span class="muted">(${esc(w.type)})</span></span><span>${fmt(w.amount)} ج</span></div>
+        <div class="muted">${esc(w.date)}</div>
+        <div class="flex-actions"><button class="btn btn-del btn-small" onclick="deleteWage('${w.id}')">حذف 🗑️</button></div>
+    </div>`;
+}
+
+/* ================= التقارير ================= */
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const pad2 = n => String(n).padStart(2, '0');
+const dmy = ts => { const d = new Date(ts); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseDay = v => { const [y, m, d] = String(v).split('-').map(Number); return new Date(y, m - 1, d); };
+const recDate = r => r.ts ? dmy(r.ts) : (r.date || '');
+const sumOf = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+
+function repPeriodChanged() {
+    const p = document.getElementById('repPeriod').value;
+    document.getElementById('repMonthGroup').style.display = p === 'month' ? 'block' : 'none';
+    document.getElementById('repFromGroup').style.display = p === 'range' ? 'block' : 'none';
+    document.getElementById('repToGroup').style.display = p === 'range' ? 'block' : 'none';
+    renderReport();
+}
+
+function fillRepWorkers() {
+    const sel = document.getElementById('repWorker');
+    const cur = sel.value;
+    const names = new Set(db.workers);
+    db.deliveries.forEach(d => d.worker && names.add(d.worker));
+    sel.innerHTML = '<option value="">كل العمال</option>' +
+        [...names].map(w => `<option value="${esc(w)}" ${w === cur ? 'selected' : ''}>${esc(w)}</option>`).join('');
+}
+
+function getRange() {
+    const p = document.getElementById('repPeriod').value;
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const today = new Date(y, m, now.getDate());
+    const day = 86400000;
+    let start, end, label;
+    if (p === 'thisMonth') { start = new Date(y, m, 1); end = new Date(y, m + 1, 1); label = `شهر ${AR_MONTHS[m]} ${y}`; }
+    else if (p === 'lastMonth') { start = new Date(y, m - 1, 1); end = new Date(y, m, 1); label = `شهر ${AR_MONTHS[start.getMonth()]} ${start.getFullYear()}`; }
+    else if (p === 'month') {
+        const v = document.getElementById('repMonth').value || `${y}-${pad2(m + 1)}`;
+        const [yy, mm] = v.split('-').map(Number);
+        start = new Date(yy, mm - 1, 1); end = new Date(yy, mm, 1); label = `شهر ${AR_MONTHS[mm - 1]} ${yy}`;
+    }
+    else if (p === 'range') {
+        let f = document.getElementById('repFrom').value, t = document.getElementById('repTo').value;
+        let a = f ? parseDay(f) : new Date(y, m, 1), b = t ? parseDay(t) : today;
+        if (a > b) [a, b] = [b, a];
+        start = a; end = new Date(b.getTime() + day); label = `من ${dmy(a)} إلى ${dmy(b)}`;
+    }
+    else if (p === 'today') { start = today; end = new Date(today.getTime() + day); label = `يوم ${dmy(today)}`; }
+    else if (p === 'week') { start = new Date(today.getTime() - 6 * day); end = new Date(today.getTime() + day); label = `آخر 7 أيام (${dmy(start)} - ${dmy(today)})`; }
+    else return { all: true, start: -Infinity, end: Infinity, label: 'من أول استخدام البرنامج' };
+    return { all: false, start: start.getTime(), end: end.getTime(), label };
+}
+
+function overdueDebts(days, worker) {
+    const now = Date.now();
+    const invWorker = {};
+    db.deliveries.forEach(d => invWorker[d.id] = d.worker);
+    return db.debts.filter(d => d.type === 'receivable' && openRem(d) > 0)
+        .filter(d => !worker || invWorker[d.ref] === worker)
+        .map(d => ({ d, age: d.ts ? Math.floor((now - d.ts) / 86400000) : null }))
+        .filter(x => x.age === null || x.age >= days)
+        .sort((a, b) => (b.age ?? 99999) - (a.age ?? 99999));
+}
+
+function computeReport() {
+    const R = getRange();
+    const W = document.getElementById('repWorker').value;
+    const inR = r => R.all || (r.ts && r.ts >= R.start && r.ts < R.end);
+    const P = db.payments.filter(inR);
+    const E = db.expenses.filter(inR);
+    const WG = db.wages.filter(inR).filter(x => !W || x.worker === W);
+    const D = db.deliveries.filter(inR).filter(x => !W || x.worker === W);
+    const I = db.intake.filter(inR).filter(x => !W || x.worker === W);
+    const motorsOut = sumOf(D, d => d.taken && d.taken.length ? sumOf(d.taken, t => t.qty) : sumOf(d.items, i => i.qty));
+    const byMethod = { 'نقدي': 0, 'فودافون كاش': 0, 'إنستاباي': 0 };
+    P.forEach(p => byMethod[p.method] = (byMethod[p.method] || 0) + (Number(p.amount) || 0));
+    const byCat = {};
+    E.forEach(e => byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0));
+    const income = sumOf(P, p => p.amount), expSum = sumOf(E, e => e.amount), wageSum = sumOf(WG, w => w.amount);
+    const workValue = sumOf(D, d => d.total);
+    return { R, W, P, E, WG, D, I, motorsOut, byMethod, byCat, income, expSum, wageSum, outgo: expSum + wageSum, workValue,
+        motorsIn: sumOf(I, i => i.qty), overdueDays: Number(document.getElementById('repOverdue').value) };
+}
+
+function tbl(head, rows, totalRow) {
+    return `<table class="rtable"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+        ${rows.join('') || `<tr><td colspan="${head.length}" class="empty">لا يوجد</td></tr>`}
+        ${totalRow || ''}</tbody></table>`;
+}
+const tr = cells => `<tr>${cells.map(c => `<td${typeof c === 'number' ? ' class="n"' : ''}>${typeof c === 'number' ? fmt(c) : c}</td>`).join('')}</tr>`;
+const trTotal = cells => tr(cells).replace('<tr>', '<tr class="total">');
+
+function renderReport() {
+    if (!document.getElementById('repWorker').options.length) fillRepWorkers();
+    const r = computeReport();
+    const head = `<div class="print-head"><h2>${esc(shopName())}</h2>
+        <div style="font-weight:800; margin-top:4px;">${r.W ? 'تقرير شغل الفني: ' + esc(r.W) : 'تقرير الورشة'} — ${esc(r.R.label)}</div>
+        <div style="font-size:9pt; color:#475569;">تاريخ الطباعة: ${dmy(Date.now())}</div></div>
+        <div class="card no-print" style="text-align:center; padding:10px; font-weight:800;">${r.W ? '👨‍🔧 ' + esc(r.W) + ' — ' : ''}${esc(r.R.label)}</div>`;
+    let html = head;
+
+    const od = overdueDebts(r.overdueDays, r.W);
+    const odTable = tbl(['العميل', 'البيان', 'التاريخ', 'متأخر', 'المتبقي'],
+        od.map(x => tr([esc(x.d.name), esc(x.d.note || ''), esc(recDate(x.d)), x.age === null ? 'قديم' : x.age + ' يوم', openRem(x.d)])),
+        od.length ? trTotal(['الإجمالي', '', '', od.length + ' دين', sumOf(od, x => openRem(x.d))]) : '');
+
+    const invTable = tbl(['التاريخ', '#', 'العميل', r.W ? 'البيان' : 'الفني', 'القيمة', 'المدفوع'],
+        r.D.map(d => tr([esc(recDate(d)), esc(d.no || ''), esc(d.client), r.W ? esc(d.items.map(i => `${i.qty} ${i.desc}`).join(' + ')) : esc(d.worker), Number(d.total) || 0, Number(d.paid) || 0])),
+        r.D.length ? trTotal(['الإجمالي', '', r.D.length + ' فاتورة', '', r.workValue, sumOf(r.D, d => d.paid)]) : '');
+
+    if (!r.W) {
+        const profit = r.income - r.outgo;
+        html += `<div class="kpi">
+            <div>💰 الداخل (تحصيلات)<b style="color:var(--success)">${fmt(r.income)}</b></div>
+            <div>💸 الخارج (مصاريف وأجور)<b style="color:var(--danger)">${fmt(r.outgo)}</b></div>
+            <div>📈 صافي الربح<b style="color:${profit >= 0 ? 'var(--success)' : 'var(--danger)'}">${fmt(profit)}</b></div>
+            <div>🧾 قيمة الشغل المسلّم<b>${fmt(r.workValue)}</b></div>
+            <div>⚙️ مواتير استلمناها<b>${fmt(r.motorsIn)}</b></div>
+            <div>✅ مواتير سلّمناها<b>${fmt(r.motorsOut)}</b></div>
+        </div>`;
+
+        const others = Object.keys(r.byMethod).filter(k => !['نقدي', 'فودافون كاش', 'إنستاباي'].includes(k));
+        html += `<div class="rep-section"><h4>💰 الداخل (الفلوس اللي اتحصّلت)</h4>${tbl(['البند', 'المبلغ'],
+            [tr(['نقدي (كاش)', r.byMethod['نقدي']]), tr(['فودافون كاش', r.byMethod['فودافون كاش']]), tr(['إنستاباي', r.byMethod['إنستاباي']]),
+             ...others.map(k => tr([esc(k), r.byMethod[k]]))], trTotal(['إجمالي الداخل', r.income]))}</div>`;
+
+        const wageBy = {};
+        r.WG.forEach(w => wageBy[w.worker] = (wageBy[w.worker] || 0) + (Number(w.amount) || 0));
+        html += `<div class="rep-section"><h4>💸 الخارج (المصروفات والأجور)</h4>${tbl(['البند', 'المبلغ'],
+            [...Object.keys(r.byCat).map(k => tr([esc(k), r.byCat[k]])),
+             ...Object.keys(wageBy).map(k => tr(['أجور وسُلف: ' + esc(k), wageBy[k]]))], trTotal(['إجمالي الخارج', r.outgo]))}</div>`;
+
+        html += `<div class="rep-section"><h4>📈 الأرباح</h4>${tbl(['البيان', 'المبلغ'], [
+            tr(['الداخل (التحصيلات)', r.income]), tr(['− الخارج (مصروفات وأجور)', r.outgo])],
+            trTotal(['صافي الربح (فلوس فعلية)', profit]) +
+            tr(['<span class="muted">ربح على أساس الشغل المسلّم (قيمة الفواتير − الخارج)، حتى لو لسه ما اتحصّلش</span>', r.workValue - r.outgo]))}</div>`;
+
+        const wk = {};
+        const ensureW = n => wk[n] = wk[n] || { n: 0, v: 0, inQ: 0, wage: 0 };
+        db.workers.forEach(ensureW);
+        r.D.forEach(d => { const o = ensureW(d.worker); o.n++; o.v += Number(d.total) || 0; });
+        r.I.forEach(i => ensureW(i.worker).inQ += Number(i.qty) || 0);
+        r.WG.forEach(w => ensureW(w.worker).wage += Number(w.amount) || 0);
+        html += `<div class="rep-section"><h4>👨‍🔧 شغل كل فني</h4>${tbl(['الفني', 'فواتير', 'قيمة الشغل', 'استلم', 'أجور'],
+            Object.keys(wk).map(k => tr([esc(k), wk[k].n, wk[k].v, wk[k].inQ, wk[k].wage])))}</div>`;
+
+        const cl = {};
+        r.D.forEach(d => { cl[d.client] = cl[d.client] || { v: 0, n: 0 }; cl[d.client].v += Number(d.total) || 0; cl[d.client].n++; });
+        const top = Object.keys(cl).sort((a, b) => cl[b].v - cl[a].v).slice(0, 10);
+        html += `<div class="rep-section"><h4>🏆 أكبر العملاء في الفترة</h4>${tbl(['العميل', 'فواتير', 'قيمة الشغل', 'عليه دلوقتي'],
+            top.map(c => tr([esc(c), cl[c].n, cl[c].v, clientReceivable(c)])))}</div>`;
+
+        const recAll = sumOf(db.debts.filter(d => d.type === 'receivable'), openRem);
+        const payAll = sumOf(db.debts.filter(d => d.type === 'payable'), openRem);
+        html += `<div class="rep-section"><h4>⏰ الديون المتأخرة (أكتر من ${r.overdueDays} يوم)</h4>${odTable}
+            <div class="muted" style="margin-top:6px;">إجمالي كل الديون اللي لينا دلوقتي: <b>${fmt(recAll)} ج</b> — واللي علينا للغير: <b>${fmt(payAll)} ج</b></div></div>`;
+        html += `<div class="rep-section"><h4>🧾 الفواتير في الفترة</h4>${invTable}</div>`;
+    } else {
+        const nowStock = sumOf(db.stock.filter(s => s.worker === r.W), s => s.qty);
+        html += `<div class="kpi">
+            <div>🧾 قيمة شغله<b style="color:var(--success)">${fmt(r.workValue)}</b></div>
+            <div>📦 عدد الفواتير<b>${fmt(r.D.length)}</b></div>
+            <div>👷‍♂️ أجور اتصرفت له<b style="color:var(--warning)">${fmt(r.wageSum)}</b></div>
+            <div>⚙️ مواتير استلمها<b>${fmt(r.motorsIn)}</b></div>
+            <div>✅ مواتير سلّمها<b>${fmt(r.motorsOut)}</b></div>
+            <div>🔧 معاه دلوقتي<b style="color:var(--accent)">${fmt(nowStock)}</b></div>
+        </div>`;
+        html += `<div class="rep-section"><h4>🧾 فواتيره في الفترة</h4>${invTable}</div>`;
+        html += `<div class="rep-section"><h4>⚙️ المواتير اللي استلمها</h4>${tbl(['التاريخ', 'العميل', 'الصنف', 'العدد'],
+            r.I.map(i => tr([esc(recDate(i)), esc(i.client), esc(i.item), Number(i.qty) || 0])),
+            r.I.length ? trTotal(['الإجمالي', '', '', r.motorsIn]) : '')}</div>`;
+        html += `<div class="rep-section"><h4>👷‍♂️ الأجور والسُلف</h4>${tbl(['التاريخ', 'النوع', 'المبلغ'],
+            r.WG.map(w => tr([esc(recDate(w)), esc(w.type), Number(w.amount) || 0])),
+            r.WG.length ? trTotal(['الإجمالي', '', r.wageSum]) : '')}</div>`;
+        html += `<div class="rep-section"><h4>⏰ ديون متأخرة على فواتيره (أكتر من ${r.overdueDays} يوم)</h4>${odTable}</div>`;
+    }
+    if (!r.R.all && (db.intake.length === 0 && db.stock.length > 0)) {
+        html += '<div class="muted no-print" style="margin-bottom:10px;">ملحوظة: عدد المواتير المستلمة بيتحسب من الاستلامات اللي اتسجلت بعد التحديث ده.</div>';
+    }
+    document.getElementById('reportBody').innerHTML = html;
+}
+
+function printReport() {
+    renderReport();
+    const r = getRange();
+    const W = document.getElementById('repWorker').value;
+    const old = document.title;
+    document.title = `تقرير ${W ? W + ' ' : ''}${r.label}`.replace(/[\/\\:*?"<>|]/g, '-');
+    const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    setTimeout(() => window.print(), 50);
+    setTimeout(restore, 60000);
+}
+
+function shareText(text) {
+    if (navigator.share) { navigator.share({ text }).catch(() => { }); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+function shareReportWa() {
+    const r = computeReport();
+    const od = overdueDebts(r.overdueDays, r.W);
+    let t = `📊 ${r.W ? 'تقرير شغل ' + r.W : 'تقرير ' + shopName()}\n${r.R.label}\n\n`;
+    if (!r.W) {
+        t += `💰 الداخل: ${fmt(r.income)} ج\n   (كاش ${fmt(r.byMethod['نقدي'])} - فودافون ${fmt(r.byMethod['فودافون كاش'])} - إنستاباي ${fmt(r.byMethod['إنستاباي'])})\n`;
+        t += `💸 الخارج: ${fmt(r.outgo)} ج\n   (مصروفات ${fmt(r.expSum)} - أجور ${fmt(r.wageSum)})\n`;
+        t += `📈 صافي الربح: ${fmt(r.income - r.outgo)} ج\n\n`;
+        t += `🧾 قيمة الشغل المسلّم: ${fmt(r.workValue)} ج (${r.D.length} فاتورة)\n⚙️ مواتير استلمناها: ${fmt(r.motorsIn)} | سلّمناها: ${fmt(r.motorsOut)}\n`;
+    } else {
+        t += `🧾 قيمة شغله: ${fmt(r.workValue)} ج (${r.D.length} فاتورة)\n⚙️ استلم: ${fmt(r.motorsIn)} | سلّم: ${fmt(r.motorsOut)}\n👷‍♂️ أجور اتصرفت له: ${fmt(r.wageSum)} ج\n`;
+    }
+    if (od.length) {
+        t += `\n⏰ ديون متأخرة أكتر من ${r.overdueDays} يوم: ${fmt(sumOf(od, x => openRem(x.d)))} ج\n`;
+        t += od.slice(0, 15).map(x => `• ${x.d.name}: ${fmt(openRem(x.d))} ج (${x.age === null ? 'قديم' : x.age + ' يوم'})`).join('\n');
+    }
+    shareText(t);
+}
+
+
+/* ================= تحديث كل الشاشات ================= */
+function refreshAll() {
+    updateTopBar();
+    fillWorkerSelects();
+    const s = currentScreen;
+
+    if (s === 'inScreen') {
+        document.getElementById('inList').innerHTML = db.stock.map(x => `
+            <div class="item-box">
+                <div class="item-header"><span>${esc(x.client)}</span><span class="badge badge-in">${x.qty} ${esc(x.item)}</span></div>
+                <div class="muted">الفني: ${esc(x.worker)} | التاريخ: ${esc(x.date)}</div>
+                <div class="flex-actions">
+                    <button class="btn btn-whatsapp btn-small" onclick="stockWa('${enc(x.client)}')">واتساب 💬</button>
+                    <button class="btn btn-outline btn-small" onclick="editStockQty('${x.id}')">تعديل العدد ✏️</button>
+                </div>
+            </div>`).join('') || '<div class="empty">لا توجد مواتير معلقة بالورشة</div>';
+    }
+    if (s === 'outScreen') {
+        const sel = document.getElementById('outClientSelect');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">-- اختر العميل --</option>' + allClientNames().map(c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+        loadClientStock();
+        document.getElementById('outList').innerHTML = db.deliveries.map(deliveryBox).join('') || '<div class="empty">لا يوجد شغل مسلّم بعد</div>';
+    }
+    if (s === 'cashScreen') document.getElementById('cashList').innerHTML = db.payments.filter(p => p.method === 'نقدي').map(paymentBox).join('') || '<div class="empty">لا يوجد</div>';
+    if (s === 'walletScreen') document.getElementById('walletList').innerHTML = db.payments.filter(p => p.method !== 'نقدي').map(paymentBox).join('') || '<div class="empty">لا يوجد</div>';
+
+    if (s === 'receivableScreen') {
+        const recs = db.debts.filter(d => d.type === 'receivable' && openRem(d) > 0);
+        document.getElementById('recTotalDisplay').innerText = fmt(recs.reduce((t, d) => t + openRem(d), 0));
+        document.getElementById('receivableList').innerHTML = recs.map(debtBox).join('') || '<div class="empty">لا توجد ديون على العملاء</div>';
+    }
+    if (s === 'payableScreen') {
+        const pays = db.debts.filter(d => d.type === 'payable' && openRem(d) > 0);
+        document.getElementById('payTotalDisplay').innerText = fmt(pays.reduce((t, d) => t + openRem(d), 0));
+        document.getElementById('payableList').innerHTML = pays.map(debtBox).join('') || '<div class="empty">لا توجد مستحقات للغير</div>';
+    }
+    if (s === 'expScreen') {
+        document.getElementById('expList').innerHTML = db.expenses.map(e => `
+            <div class="item-box" style="border-right-color:var(--danger)">
+                <div class="item-header"><span>${esc(e.item)}</span><span>${fmt(e.amount)} ج</span></div>
+                <div class="muted">${esc(e.category)} | ${esc(e.date)}</div>
+                <div class="flex-actions"><button class="btn btn-del btn-small" onclick="deleteExpense('${e.id}')">حذف 🗑️</button></div>
+            </div>`).join('') || '<div class="empty">لا يوجد</div>';
+    }
+    if (s === 'wagesScreen') document.getElementById('wagesList').innerHTML = db.wages.map(wageBox).join('') || '<div class="empty">لا يوجد</div>';
+    if (s === 'summaryScreen') { fillRepWorkers(); renderReport(); }
+    if (s === 'clientsScreen') renderClients();
+    if (s === 'clientScreen') renderClientDetail();
+    if (s === 'searchScreen') searchClients();
+    if (s === 'workerScreen') renderWorker();
+    if (s === 'settingsScreen') {
+        document.getElementById('shopNameInput').value = db.meta.shopName || '';
+        document.getElementById('workersListBox').innerHTML = db.workers.map(w => `
+            <div class="item-box" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px;">
+                <strong>👨‍🔧 ${esc(w)}</strong>
+                <button class="btn btn-del btn-small" onclick="removeWorker('${enc(w)}')">حذف</button>
+            </div>`).join('');
+        const days = daysSinceBackup();
+        document.getElementById('lastBackupInfo').innerText = days === null ? 'لم يتم أخذ نسخة احتياطية بعد.' :
+            `آخر نسخة: ${new Date(db.meta.lastBackup).toLocaleString('ar-EG')} (${days === 0 ? 'النهارده' : 'من ' + days + ' يوم'})`;
+    }
+}
+
+/* ================= البحث السريع ================= */
+const normDigits = s => String(s ?? '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[\u200f\u200e,،]/g, '').toLowerCase();
+
+function dateKeys(r) {
+    if (!r.ts) return normDigits(r.date);
+    const d = new Date(r.ts), D = d.getDate(), M = d.getMonth() + 1, Y = d.getFullYear();
+    return [`${D}/${M}/${Y}`, `${pad2(D)}/${pad2(M)}/${Y}`, `${D}/${M}`, `${pad2(D)}/${pad2(M)}`, `${Y}-${pad2(M)}-${pad2(D)}`,
+        `${D}-${M}-${Y}`, `${M}/${Y}`, `${pad2(M)}/${Y}`, `${Y}-${pad2(M)}`, AR_MONTHS[M - 1]].join(' ');
+}
+
+function buildTxns() {
+    const L = [];
+    db.deliveries.forEach(d => L.push({ k: 'inv', label: 'فاتورة', color: '#dcfce7;color:#15803d', name: d.client, amount: Number(d.total) || 0, r: d,
+        extra: `#${d.no || ''} | ${d.worker} | ${d.items.map(i => `${i.qty} ${i.desc} × ${fmt(i.price)}`).join(' + ')} | مدفوع ${fmt(d.paid)}`, client: true }));
+    db.payments.forEach(p => L.push({ k: 'pay', label: 'تحصيل', color: '#dbeafe;color:#1d4ed8', name: p.client, amount: Number(p.amount) || 0, r: p, extra: `${p.method}${p.note ? ' | ' + p.note : ''}`, client: true }));
+    db.debts.forEach(d => L.push({ k: d.type === 'receivable' ? 'rec' : 'payable', label: d.type === 'receivable' ? 'دين لينا' : 'دين علينا',
+        color: d.type === 'receivable' ? '#fee2e2;color:#b91c1c' : '#ffedd5;color:#9a3412', name: d.name, amount: Number(d.amount) || 0, r: d,
+        extra: `${d.note || ''} | المتبقي ${fmt(openRem(d))}`, client: d.type === 'receivable' }));
+    db.expenses.forEach(e => L.push({ k: 'exp', label: 'مصروف', color: '#fce7f3;color:#9d174d', name: e.item, amount: Number(e.amount) || 0, r: e, extra: e.category }));
+    db.wages.forEach(w => L.push({ k: 'wage', label: 'أجر', color: '#fef3c7;color:#b45309', name: w.worker, amount: Number(w.amount) || 0, r: w, extra: w.type }));
+    db.intake.forEach(i => L.push({ k: 'in', label: 'استلام', color: '#e0e7ff;color:#3730a3', name: i.client, amount: null, r: i, extra: `${i.qty} ${i.item} | ${i.worker}`, client: true }));
+    return L;
+}
+
+function searchClients() {
+    const raw = document.getElementById('searchInput').value.trim();
+    const kind = document.getElementById('searchKind').value;
+    const sort = document.getElementById('searchSort').value;
+    const box = document.getElementById('searchResults');
+    const q = normDigits(raw);
+    if (!q && !kind) { box.innerHTML = '<div class="empty">اكتب اسم أو مبلغ أو تاريخ للبحث</div>'; return; }
+    const tokens = q.split(/\s+/).filter(Boolean);
+
+    let html = '';
+    if (tokens.length && !kind) {
+        const names = allClientNames().filter(n => tokens.every(t => normDigits(n + ' ' + (db.clients[n] || '')).includes(t))).slice(0, 5);
+        if (names.length) html += '<div class="list-title">👥 عملاء</div>' + names.map(clientCard).join('');
+    }
+
+    let res = buildTxns().filter(x => !kind || x.k === kind).filter(x => {
+        const hay = normDigits(`${x.name} ${x.extra} ${x.amount ?? ''} ${x.label} ${dateKeys(x.r)}`);
+        return tokens.every(t => hay.includes(t));
+    });
+    if (sort === 'new') res.sort((a, b) => (b.r.ts || 0) - (a.r.ts || 0));
+    else if (sort === 'old') res.sort((a, b) => (a.r.ts || 0) - (b.r.ts || 0));
+    else res.sort((a, b) => (b.amount || 0) - (a.amount || 0));
+
+    const total = sumOf(res, x => x.amount);
+    html += `<div class="list-title">🧾 معاملات (${res.length})${res.length && res.some(x => x.amount) ? ` — إجمالي المبالغ: ${fmt(total)} ج` : ''}</div>`;
+    html += res.slice(0, 150).map(x => `
+        <div class="item-box" style="padding:10px 12px;">
+            <div class="item-header">
+                <span><span class="kind" style="background:${x.color}">${x.label}</span> ${x.client ? `<a href="#" onclick="openClient('${enc(x.name)}'); return false;" style="color:inherit">${esc(x.name)}</a>` : esc(x.name)}</span>
+                <span>${x.amount !== null ? fmt(x.amount) + ' ج' : ''}</span>
+            </div>
+            <div class="muted">${esc(recDate(x.r))} | ${esc(x.extra)}</div>
+        </div>`).join('') || '<div class="empty">لا توجد نتائج</div>';
+    if (res.length > 150) html += '<div class="empty">بيظهر أول 150 نتيجة بس، زوّد كلمات البحث عشان تضيّق النتايج</div>';
+    box.innerHTML = html;
+}
+
+
+/* ================= بدء التشغيل ================= */
+/* ================= التثبيت كتطبيق والعمل من غير نت ================= */
+let deferredInstall = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isInAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|; wv\)|Line\//i.test(navigator.userAgent);
+function updateInstallBanner() {
+    document.getElementById('installBanner').style.display = (!isStandalone() && location.protocol === 'https:') ? 'flex' : 'none';
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; updateInstallBanner(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; document.getElementById('installBanner').style.display = 'none'; });
+async function installApp() {
+    if (deferredInstall) {
+        deferredInstall.prompt();
+        try { await deferredInstall.userChoice; } catch (e) { }
+        deferredInstall = null;
+        return;
+    }
+    if (isInAppBrowser()) {
+        alert('انت فاتح البرنامج من جوه الواتساب.\nدوس على التلات نقط ⋮ فوق واختار «فتح في Chrome»، وبعدين دوس على زرار التثبيت تاني.');
+    } else if (/iPhone|iPad/i.test(navigator.userAgent)) {
+        alert('على الآيفون: دوس زرار المشاركة ⬆️ تحت، واختار «إضافة إلى الشاشة الرئيسية».');
+    } else {
+        alert('دوس على التلات نقط ⋮ فوق في Chrome، واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\nهيظهر لك أيقونة الكناش على الشاشة، وبعدها افتح البرنامج منها على طول.');
+    }
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+(function initReportInputs() {
+    const now = new Date();
+    document.getElementById('repMonth').value = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+    document.getElementById('repFrom').value = isoDay(new Date(now.getFullYear(), now.getMonth(), 1));
+    document.getElementById('repTo').value = isoDay(now);
+})();
+updateInstallBanner();
+addInItemRow();
+addOutRow();
+renderWorkersGrid();
+updateTopBar();
+</script>
+</body>
+</html>
