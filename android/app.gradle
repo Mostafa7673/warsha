@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vc = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+
+android {
+    namespace 'com.mostafa.warsha'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mostafa.warsha'
+        minSdk 24
+        targetSdk 34
+        versionCode vc
+        versionName "1." + vc
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_PATH') ?: 'missing.jks')
+            storePassword System.getenv('KEYSTORE_PASS')
+            keyAlias 'warsha'
+            keyPassword System.getenv('KEYSTORE_PASS')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
