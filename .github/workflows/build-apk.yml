@@ -33,7 +33,7 @@ jobs:
           mkdir -p $A/java/com/mostafa/warsha $A/assets $A/res/xml $A/res/values $A/res/mipmap-anydpi-v26 $A/res/mipmap-nodpi $A/res/drawable-nodpi
           cp android/app.gradle android/app/build.gradle
           cp android/AndroidManifest.xml $A/
-          cp android/MainActivity.java $A/java/com/mostafa/warsha/
+          cp android/*.java $A/java/com/mostafa/warsha/
           cp android/file_paths.xml $A/res/xml/
           cp android/colors.xml $A/res/values/
           cp android/ic_launcher.xml $A/res/mipmap-anydpi-v26/
