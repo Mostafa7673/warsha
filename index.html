@@ -249,7 +249,7 @@
     <div class="wa-banner" onclick="openScreen('waScreen', '💬 ربط جروب فريق العمل')">
         <div style="font-size:2rem;">💬</div>
         <div>
-            <div style="font-weight:800; color:#14532d; font-size:0.95rem;">استيراد حركة من جروب فريق العمل</div>
+            <div style="font-weight:800; color:#14532d; font-size:0.95rem;">استيراد حركة من جروب فريق العمل <span id="waBadge" style="display:none; background:#dc2626; color:#fff; border-radius:10px; padding:0 7px; font-size:0.8rem;"></span></div>
             <div style="font-size:0.78rem; color:#166534;">لصق رسالة الفريق ليقرأها النظام ويوزعها تلقائياً</div>
         </div>
     </div>
@@ -533,6 +533,7 @@
         </div>
         <div id="workersListBox" style="margin-top:10px;"></div>
     </div>
+    <div class="card" id="waAutoBox" style="display:none"></div>
     <div class="card" id="driveBox" style="display:none"></div>
     <div class="card">
         <h3>💾 النسخة الاحتياطية</h3>
@@ -551,6 +552,7 @@
 
 <!-- ======================= الواتساب ======================= -->
 <div id="waScreen" class="screen">
+    <div class="card" id="waInboxBox" style="display:none"></div>
     <div class="card">
         <h3>1. الصق رسالة جروب فريق العمل</h3>
         <button class="btn btn-whatsapp" onclick="pasteWaMessage()">📋 لصق الرسالة من الواتساب وتحليلها</button>
@@ -1352,6 +1354,7 @@ function extractItems(text) {
 }
 
 function parseOne(body) {
+    body = toEnDigits(body).replace(/[\u200e\u200f\u202a-\u202e]/g, '');
     const flat = body.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
     const iIn = wordIndex(flat, W_IN), iOut = wordIndex(flat, W_OUT), iCash = wordIndex(flat, W_CASH);
     let type = 'in';
@@ -1494,34 +1497,35 @@ function waTypeChanged() {
     document.querySelector('#waQtyGroup label').innerText = 'عدد المواتير الخارجة (تتخصم من رصيده بالورشة):';
 }
 
-function confirmWaImport() {
-    const worker = document.getElementById('waWorker').value;
-    const type = document.getElementById('waType').value;
-    const client = val('waClient') || 'عميل عام';
-    const phone = val('waPhone');
-    const details = val('waDetails');
-    const amount = num('waAmount');
-    const qty = num('waQty');
+// يسجّل حركة (من المربع الأخضر أو من رسايل الجروب). بيرجّع بيانات التراجع، أو null لو اتلغت
+// silent = من غير أسئلة (للتسجيل الأوتوماتيك)
+function applyWa(r, silent) {
+    const worker = r.worker || db.workers[0] || '';
+    const client = (r.client || '').trim() || 'عميل عام';
+    const phone = r.phone || '';
+    const amount = Number(r.amount) || 0;
+    const undo = { type: r.type, client };
 
-    if (type === 'in') {
-        const rows = [...document.querySelectorAll('#waItems .wa-row')].map(r => ({
-            item: r.querySelector('.wa-item-name').value.trim() || 'ماتور',
-            qty: Number(toEnDigits(r.querySelector('.wa-item-qty').value)) || 0
-        })).filter(r => r.qty > 0);
-        if (!rows.length) { alert('اكتب عدد المواتير'); return; }
+    if (r.type === 'in') {
+        const rows = (r.items || []).map(x => ({ item: (x.item || '').trim() || 'ماتور', qty: Number(toEnDigits(x.qty)) || 0 })).filter(x => x.qty > 0);
+        if (!rows.length) { if (!silent) alert('اكتب عدد المواتير'); return null; }
         ensureClient(client, phone);
+        undo.stock = []; undo.intake = [];
         rows.forEach(({ item, qty }) => {
-            const ex = db.stock.find(s => s.client === client && s.item === item && s.worker === worker);
+            let ex = db.stock.find(s => s.client === client && s.item === item && s.worker === worker);
             if (ex) ex.qty += qty;
-            else db.stock.unshift(stamp({ client, item, qty, worker }));
-            db.intake.unshift(stamp({ client, item, qty, worker }));
+            else { ex = stamp({ client, item, qty, worker }); db.stock.unshift(ex); }
+            undo.stock.push({ id: ex.id, qty });
+            const it = stamp({ client, item, qty, worker });
+            db.intake.unshift(it);
+            undo.intake.push(it.id);
         });
-    } else if (type === 'out') {
-        if (amount <= 0 && !confirm('المبلغ صفر. تكمل؟')) return;
+    } else if (r.type === 'out') {
+        if (amount <= 0 && !silent && !confirm('المبلغ صفر. تكمل؟')) return null;
         ensureClient(client, phone);
-        const paid = Math.min(num('waPaid'), amount);
+        const paid = Math.min(Number(r.paid) || 0, amount);
         const taken = [];
-        let rem = qty;
+        let rem = Number(r.qty) || 0;
         [...db.stock].reverse().forEach(s => {
             if (s.client === client && s.qty > 0 && rem > 0) {
                 const take = Math.min(s.qty, rem); s.qty -= take; rem -= take;
@@ -1529,34 +1533,90 @@ function confirmWaImport() {
             }
         });
         db.stock = db.stock.filter(s => s.qty > 0);
-        const inv = stamp({ client, phone: db.clients[client] || '', worker, items: [{ desc: details || 'شغل', qty: 1, price: amount }], discount: 0, total: amount, paid, method: paid > 0 ? 'نقدي' : 'آجل', taken });
+        const details = r.details || 'شغل';
+        const inv = stamp({ client, phone: db.clients[client] || '', worker, items: [{ desc: details, qty: 1, price: amount }], discount: 0, total: amount, paid, method: paid > 0 ? 'نقدي' : 'آجل', taken });
         inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
         db.deliveries.unshift(inv);
         if (paid > 0) db.payments.unshift(stamp({ client, amount: paid, method: 'نقدي', note: `فاتورة #${inv.no} (${worker})`, ref: inv.id }));
         if (amount - paid > 0) db.debts.unshift(stamp({ type: 'receivable', name: client, amount: amount - paid, paid: 0, ref: inv.id, note: `باقي فاتورة #${inv.no}: ${details}` }));
-    } else if (type === 'cash') {
-        if (amount <= 0) { alert('اكتب المبلغ'); return; }
+        undo.delivery = inv.id;
+    } else if (r.type === 'cash') {
+        if (amount <= 0) { if (!silent) alert('اكتب المبلغ'); return null; }
         ensureClient(client, phone);
-        const p = stamp({ client, amount, method: 'نقدي', note: `استلام (${worker}): ${details}` });
-        if (clientReceivable(client) > 0 && confirm(`على ${client} دين ${fmt(clientReceivable(client))} ج.\nتخصم المبلغ من الدين؟`)) p.applied = applyToReceivables(client, amount);
+        const p = stamp({ client, amount, method: 'نقدي', note: `استلام (${worker}): ${r.details || ''}` });
+        const debt = clientReceivable(client);
+        // في التسجيل الأوتوماتيك: التحصيل بيتخصم من الدين لوحده
+        if (debt > 0 && (silent || confirm(`على ${client} دين ${fmt(debt)} ج.\nتخصم المبلغ من الدين؟`))) p.applied = applyToReceivables(client, amount);
         db.payments.unshift(p);
-    } else if (type === 'rec') {
-        if (amount <= 0) { alert('اكتب المبلغ'); return; }
-        ensureClient(client, phone);
-        db.debts.unshift(stamp({ type: 'receivable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
-    } else if (type === 'pay') {
-        if (amount <= 0) { alert('اكتب المبلغ'); return; }
-        db.debts.unshift(stamp({ type: 'payable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
+        undo.payment = p.id;
+    } else if (r.type === 'rec' || r.type === 'pay') {
+        if (amount <= 0) { if (!silent) alert('اكتب المبلغ'); return null; }
+        if (r.type === 'rec') ensureClient(client, phone);
+        const d = stamp({ type: r.type === 'rec' ? 'receivable' : 'payable', name: client, amount, paid: 0, note: `${r.details || ''} (${worker})` });
+        db.debts.unshift(d);
+        undo.debt = d.id;
+    } else return null;
+    return undo;
+}
+
+// يلغي حركة اتسجلت (من سجل الأوتوماتيك)
+function undoWa(u) {
+    if (!u) return;
+    if (u.type === 'in') {
+        (u.stock || []).forEach(({ id, qty }) => { const s = db.stock.find(x => sameId(x.id, id)); if (s) s.qty -= qty; });
+        db.stock = db.stock.filter(s => s.qty > 0);
+        db.intake = db.intake.filter(x => !(u.intake || []).some(id => sameId(id, x.id)));
+    } else if (u.type === 'out') {
+        const d = db.deliveries.find(x => sameId(x.id, u.delivery));
+        if (d) {
+            (d.taken || []).forEach(t => {
+                const ex = db.stock.find(s => s.client === d.client && s.item === t.item && s.worker === t.worker);
+                if (ex) ex.qty += t.qty;
+                else db.stock.unshift(stamp({ client: d.client, item: t.item, qty: t.qty, worker: t.worker }));
+            });
+            db.payments.filter(p => sameId(p.ref, d.id)).forEach(reverseApplied);
+            db.payments = db.payments.filter(p => !sameId(p.ref, d.id));
+            db.debts = db.debts.filter(x => !sameId(x.ref, d.id));
+            db.deliveries = db.deliveries.filter(x => !sameId(x.id, d.id));
+        }
+    } else if (u.type === 'cash') {
+        const p = db.payments.find(x => sameId(x.id, u.payment));
+        if (p) { reverseApplied(p); db.payments = db.payments.filter(x => !sameId(x.id, p.id)); }
+    } else if (u.debt) {
+        db.debts = db.debts.filter(x => !sameId(x.id, u.debt));
     }
+}
+
+let waEditingInbox = null; // لو المربع الأخضر فاتح رسالة من «رسايل مستنية»
+
+function confirmWaImport() {
+    const r = {
+        worker: document.getElementById('waWorker').value,
+        type: document.getElementById('waType').value,
+        client: val('waClient'),
+        phone: val('waPhone'),
+        details: val('waDetails'),
+        amount: num('waAmount'),
+        qty: num('waQty'),
+        paid: num('waPaid'),
+        items: [...document.querySelectorAll('#waItems .wa-row')].map(row => ({
+            item: row.querySelector('.wa-item-name').value,
+            qty: row.querySelector('.wa-item-qty').value
+        }))
+    };
+    if (!applyWa(r, false)) return;
+    if (waEditingInbox) { db.waInbox = (db.waInbox || []).filter(x => x.id !== waEditingInbox); waEditingInbox = null; }
     saveDB();
     refreshAll();
+    renderWaInbox();
     document.getElementById('waInput').value = '';
     document.getElementById('waPreview').style.display = 'none';
     if (waQueue.length) {
-        alert(`تم تسجيل الحركة باسم (${worker}) ✅\nدلوقتي الرسالة اللي بعدها.`);
+        alert(`تم تسجيل الحركة باسم (${r.worker}) ✅\nدلوقتي الرسالة اللي بعدها.`);
         showWaParsed(waQueue.shift());
-    } else alert(`تم تسجيل الحركة بنجاح باسم (${worker}) ✅`);
+    } else alert(`تم تسجيل الحركة بنجاح باسم (${r.worker}) ✅`);
 }
+
 
 function copyText(str) {
     const fallback = () => prompt('انسخ الصيغة دي:', str);
@@ -1903,8 +1963,10 @@ function refreshAll() {
     if (s === 'clientScreen') renderClientDetail();
     if (s === 'searchScreen') searchClients();
     if (s === 'workerScreen') renderWorker();
+    if (s === 'waScreen') renderWaInbox();
     if (s === 'settingsScreen') {
         renderDriveBox();
+        renderWaAutoBox();
         document.getElementById('shopNameInput').value = db.meta.shopName || '';
         document.getElementById('workersListBox').innerHTML = db.workers.map(w => `
             <div class="item-box" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px;">
@@ -2270,6 +2332,199 @@ setTimeout(() => {
     renderDriveBox();
     if (hasDrive() && driveMeta().connected && Date.now() - (driveMeta().last || 0) > DRIVE_ON_OPEN) driveBackupNow(false);
 }, 3000);
+
+/* ================= رسايل الجروب أوتوماتيك (من إشعارات الواتساب) ================= */
+const hasWaAuto = () => !!(window.AndroidApp && AndroidApp.waAutoGetQueue);
+const waAutoCfg = () => (db.meta.waAuto = db.meta.waAuto || { enabled: false, group: '', mode: 'review' });
+
+// رسالة فيها حركة؟ (فيها رقم + كلمة حركة أو ماتور) — «تمام يا معلم» تتجاهل
+function isWaTransaction(text) {
+    const t = toEnDigits(text);
+    if (/عليه\s*(?:دين|فلوس|\d)|له\s*(?:دين|فلوس)/.test(t)) return true;
+    if (!/\d/.test(t)) return false;
+    return /ماتور|موتور|مواتير|طلمب/.test(t) || wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0;
+}
+function workerFromSender(sender) {
+    const s = normAr(sender || '');
+    if (!s) return '';
+    return db.workers.find(w => s.includes(normAr(w)) || normAr(w).includes(s)) || '';
+}
+function exactPhoneFor(client) {
+    return client ? (db.clients[client] || contactPhoneFor(client) || '') : '';
+}
+function buildWaRecord(msg) {
+    const p = parseOne(msg.text);
+    return {
+        type: p.type, client: p.client, items: p.items, details: p.details, qty: p.qty, amount: p.amount, paid: p.paid,
+        worker: workerFromSender(msg.sender) || db.workers[0] || '',
+        phone: exactPhoneFor(p.client)
+    };
+}
+function waRecordSummary(r) {
+    if (r.type === 'in') return '📥 استلام: ' + r.items.map(x => `${x.qty} ${x.item}`).join(' + ');
+    if (r.type === 'out') return `📤 تسليم: ${r.details} — ${fmt(r.amount)} ج` + (r.paid ? ` (مدفوع ${fmt(r.paid)})` : '');
+    if (r.type === 'cash') return `💵 تحصيل ${fmt(r.amount)} ج`;
+    if (r.type === 'rec') return `🔴 عليه دين ${fmt(r.amount)} ج`;
+    if (r.type === 'pay') return `🟠 له دين ${fmt(r.amount)} ج`;
+    return '';
+}
+
+// بيسحب الرسايل اللي التطبيق حفظها من الإشعارات
+window.waAutoPull = function () {
+    if (!hasWaAuto()) return;
+    let list = [];
+    try { list = JSON.parse(AndroidApp.waAutoGetQueue() || '[]'); } catch (e) { list = []; }
+    if (!list.length) return;
+    const cfg = waAutoCfg();
+    db.waInbox = db.waInbox || [];
+    db.waAutoLog = db.waAutoLog || [];
+    let added = 0, recorded = 0;
+    list.forEach(m => {
+        if (!isWaTransaction(m.text)) return;
+        const rec = buildWaRecord(m);
+        const item = { id: m.id, sender: m.sender, text: m.text, time: m.time, rec };
+        // تتسجل لوحدها بس لو اختار كده، ولقينا اسم العميل
+        if (cfg.mode === 'auto' && rec.client) {
+            const undo = applyWa(rec, true);
+            if (undo) { db.waAutoLog.unshift({ ...item, undo, at: Date.now() }); recorded++; return; }
+        }
+        db.waInbox.unshift(item); added++;
+    });
+    db.waAutoLog = db.waAutoLog.slice(0, 60);
+    if (!added && !recorded) return;
+    saveDB(); refreshAll(); renderWaInbox();
+};
+window.waAutoRefresh = function () { renderWaAutoBox(); };
+
+function waInboxApprove(id) {
+    const it = (db.waInbox || []).find(x => x.id === id);
+    if (!it) return;
+    if (!it.rec.client && !confirm('مفيش اسم عميل في الرسالة دي، هتتسجل باسم «عميل عام».\nتكمل؟ (أو دوس «تعديل» وحط الاسم)')) return;
+    if (!applyWa(it.rec, false)) return;
+    db.waInbox = db.waInbox.filter(x => x.id !== id);
+    saveDB(); refreshAll(); renderWaInbox();
+}
+function waInboxIgnore(id) {
+    db.waInbox = (db.waInbox || []).filter(x => x.id !== id);
+    saveDB(); renderWaInbox(); updateWaBadge();
+}
+function waInboxEdit(id) {
+    const it = (db.waInbox || []).find(x => x.id === id);
+    if (!it) return;
+    waQueue = [];
+    showWaParsed({ sender: it.sender, body: it.text });
+    document.getElementById('waWorker').value = it.rec.worker;
+    waEditingInbox = id;
+    document.getElementById('waPreview').scrollIntoView({ behavior: 'smooth' });
+}
+function waAutoUndo(id) {
+    const it = (db.waAutoLog || []).find(x => x.id === id);
+    if (!it) return;
+    if (!confirm(`تلغي تسجيل الرسالة دي؟\n«${it.text}»`)) return;
+    undoWa(it.undo);
+    db.waAutoLog = db.waAutoLog.filter(x => x.id !== id);
+    saveDB(); refreshAll(); renderWaInbox();
+}
+
+function renderWaInbox() {
+    updateWaBadge();
+    const box = document.getElementById('waInboxBox');
+    if (!box) return;
+    const inbox = db.waInbox || [], log = (db.waAutoLog || []).slice(0, 15);
+    if (!inbox.length && !log.length) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    let html = '';
+    if (inbox.length) {
+        html += `<h3>📥 رسايل مستنية من الجروب (${inbox.length})</h3>`;
+        html += inbox.map(it => `<div class="item-box" style="padding:10px 12px;">
+            <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}</div>
+            <div style="margin:4px 0; white-space:pre-wrap">«${esc(it.text)}»</div>
+            <div style="font-weight:700">${esc(waRecordSummary(it.rec))}</div>
+            <div>العميل: <strong>${esc(it.rec.client || '— مش واضح —')}</strong> · الفني: ${esc(it.rec.worker)}${it.rec.phone ? ` · <span style="direction:ltr; display:inline-block">${esc(it.rec.phone)}</span>` : ''}</div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+                <button class="btn btn-success btn-small" style="flex:1" onclick="waInboxApprove('${esc(it.id)}')">اعتماد ✅</button>
+                <button class="btn btn-outline btn-small" style="flex:1" onclick="waInboxEdit('${esc(it.id)}')">تعديل ✏️</button>
+                <button class="btn btn-del btn-small" onclick="waInboxIgnore('${esc(it.id)}')">تجاهل</button>
+            </div></div>`).join('');
+    }
+    if (log.length) {
+        html += `<h3 style="margin-top:${inbox.length ? '14px' : '0'}">🤖 اتسجلت أوتوماتيك</h3>`;
+        html += log.map(it => `<div class="item-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px;">
+            <div><div style="font-weight:700">${esc(waRecordSummary(it.rec))} — ${esc(it.rec.client)}</div>
+            <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.at))}</div></div>
+            <button class="btn btn-del btn-small" onclick="waAutoUndo('${esc(it.id)}')">تراجع</button></div>`).join('');
+    }
+    box.innerHTML = html;
+}
+function updateWaBadge() {
+    const b = document.getElementById('waBadge');
+    if (!b) return;
+    const n = (db.waInbox || []).length;
+    b.style.display = n ? 'inline-block' : 'none';
+    b.innerText = n;
+}
+
+/* ---- كارت الإعدادات ---- */
+function waAutoStatus() {
+    try { return JSON.parse(AndroidApp.waAutoStatus() || '{}'); } catch (e) { return {}; }
+}
+function waAutoSync() {
+    const c = waAutoCfg();
+    if (hasWaAuto()) AndroidApp.waAutoSetConfig(!!c.enabled, c.group || '');
+}
+function waAutoToggle() {
+    const c = waAutoCfg();
+    c.enabled = !c.enabled;
+    saveDB(); waAutoSync(); renderWaAutoBox();
+    if (c.enabled && !waAutoStatus().listener) {
+        alert('هتتفتح صفحة «الوصول للإشعارات».\nدوّر على «الورشة» وفعّله، وبعدين ارجع للبرنامج.');
+        AndroidApp.openNotificationAccess();
+    }
+}
+function waAutoSetGroup(name) {
+    const c = waAutoCfg();
+    c.group = (name ?? val('waAutoGroupInput')).trim();
+    saveDB(); waAutoSync(); renderWaAutoBox();
+}
+function waAutoSetMode(mode) {
+    waAutoCfg().mode = mode;
+    saveDB(); renderWaAutoBox();
+}
+function renderWaAutoBox() {
+    const box = document.getElementById('waAutoBox');
+    if (!box) return;
+    if (!hasWaAuto()) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const c = waAutoCfg(), st = waAutoStatus();
+    const ok = c.enabled && st.listener && c.group;
+    let html = `<h3>🤖 رسايل الجروب أوتوماتيك</h3>
+        <div class="muted" style="line-height:1.6; margin-bottom:8px">البرنامج بيقرا رسايل جروب الفريق من إشعارات الواتساب ويحلّلها لوحده. لو مش شغالة كويس على موبايلك، اقفلها وكمّل بزرار «لصق الرسالة».</div>
+        <button class="btn ${c.enabled ? 'btn-del' : 'btn-success'}" onclick="waAutoToggle()">${c.enabled ? 'إيقاف ⏸️' : 'تشغيل ▶️'}</button>`;
+    if (c.enabled) {
+        html += `<div class="item-box" style="padding:8px 12px; margin-top:8px">
+            <div>${st.listener ? '✅' : '❌'} الوصول للإشعارات ${st.listener ? '' : `<button class="contact-btn" onclick="AndroidApp.openNotificationAccess()">تفعيل</button>`}</div>
+            <div>${st.battery ? '✅' : '⚠️'} مستثنى من توفير البطارية ${st.battery ? '' : `<button class="contact-btn" onclick="AndroidApp.openBatterySettings()">استثناء</button>`}</div>
+            <div>${c.group ? '✅' : '❌'} الجروب: <strong>${esc(c.group || 'لسه ما اتحددش')}</strong></div>
+            <div class="muted">${st.last ? 'آخر رسالة وصلت من الجروب: ' + esc(fmtDateTime(st.last)) : 'لسه ما وصلش رسايل'}</div>
+        </div>
+        <div class="form-group" style="margin-top:8px"><label>اسم جروب الفريق (زي ما هو في الواتساب):</label>
+            <div style="display:flex; gap:6px;"><input type="text" id="waAutoGroupInput" value="${esc(c.group || '')}" placeholder="مثال: فريق الورشة">
+            <button class="btn btn-primary btn-small" style="white-space:nowrap" onclick="waAutoSetGroup()">حفظ</button></div></div>`;
+        const groups = (st.groups || []).filter(g => g !== c.group);
+        if (groups.length) html += `<div class="muted">أو اختار من الجروبات اللي وصل منها إشعار:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px">${groups.map(g => `<button class="contact-btn" onclick="waAutoSetGroup(decodeURIComponent('${enc(g)}'))">${esc(g)}</button>`).join('')}</div>`;
+        else if (!c.group) html += `<div class="muted" style="margin-bottom:8px">لو مش فاكر الاسم بالظبط: خلّي حد يبعت أي رسالة في الجروب، وارجع هنا هتلاقيه في قايمة تختار منها.</div>`;
+        html += `<label>لما رسالة توصل:</label>
+            <div style="display:flex; gap:6px; margin-top:4px">
+                <button class="btn ${c.mode !== 'auto' ? 'btn-primary' : 'btn-outline'} btn-small" style="flex:1" onclick="waAutoSetMode('review')">تتعرض عليا أعتمدها</button>
+                <button class="btn ${c.mode === 'auto' ? 'btn-primary' : 'btn-outline'} btn-small" style="flex:1" onclick="waAutoSetMode('auto')">تتسجل لوحدها</button>
+            </div>
+            <div class="muted" style="margin-top:4px">${c.mode === 'auto' ? 'بتتسجل على طول وتظهر في «اتسجلت أوتوماتيك» في شاشة الجروب ومعاها زرار «تراجع». الرسالة اللي مفيهاش اسم عميل بتتعرض عليك.' : 'بتظهر في «رسايل مستنية» في شاشة الجروب، تعتمدها أو تعدّلها أو تتجاهلها.'}</div>`;
+        html += `<div class="${ok ? 'muted' : 'wa-note'}" style="margin-top:8px">${ok ? '✅ الخاصية شغالة.' : '⚠️ لسه فيه خطوة ناقصة فوق (❌).'}</div>`;
+    }
+    box.innerHTML = html;
+}
+setTimeout(() => { waAutoSync(); renderWaInbox(); window.waAutoPull(); }, 1500);
 
 /* ================= التثبيت كتطبيق والعمل من غير نت ================= */
 let deferredInstall = null;
