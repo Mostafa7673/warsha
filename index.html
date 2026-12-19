@@ -266,7 +266,7 @@
             <label>اسم العميل (اكتب الاسم ليظهر رقمه تلقائياً)</label>
             <input type="text" id="inClient" data-phone="inPhone" autocomplete="off" placeholder="اكتب الاسم أو اختار من جهات الاتصال">
         </div>
-        <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="inPhone" placeholder="01000000000"></div>
+        <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="inPhone" placeholder="مفيش رقم (اكتبه لو تعرفه)"></div>
         <label>الأصناف والكميات المستلمة (الصنف / العدد / الفني):</label>
         <div id="inItemsContainer"></div>
         <button class="btn btn-outline btn-small" onclick="addInItemRow()">+ إضافة صنف آخر</button>
@@ -533,6 +533,7 @@
         </div>
         <div id="workersListBox" style="margin-top:10px;"></div>
     </div>
+    <div class="card" id="driveBox" style="display:none"></div>
     <div class="card">
         <h3>💾 النسخة الاحتياطية</h3>
         <div class="muted" id="lastBackupInfo" style="margin-bottom:8px;"></div>
@@ -572,7 +573,7 @@
                 </select>
             </div>
             <div class="form-group"><label>اسم العميل / المورد:</label><input type="text" id="waClient" data-phone="waPhone" autocomplete="off"></div>
-            <div class="form-group"><label>رقم الواتساب:</label><input type="tel" id="waPhone" placeholder="01000000000"><div id="waPhoneNote" class="muted" style="display:none; margin-top:4px; color:#0369a1;"></div></div>
+            <div class="form-group"><label>رقم الواتساب:</label><input type="tel" id="waPhone" placeholder="مفيش رقم (اكتبه لو تعرفه)"><div id="waPhoneNote" class="muted" style="display:none; margin-top:4px; color:#0369a1;"></div></div>
             <div id="waItemsGroup">
                 <label>الأصناف (النوع / العدد):</label>
                 <div id="waItems"></div>
@@ -628,6 +629,7 @@ function saveDB() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
     catch (e) { alert('⚠️ تعذر الحفظ على الموبايل (المساحة ممتلئة). ابعت نسخة احتياطية فوراً.'); }
     updateTopBar();
+    if (typeof scheduleDriveBackup === 'function') scheduleDriveBackup();
 }
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1422,25 +1424,31 @@ function showWaParsed(msg) {
 }
 
 // رقم المورد: من العملاء المسجلين، أو من جهات الاتصال لو الاسم موجود فيها
+// كل كلمة من الاسم لازم تكون موجودة في الاسم التاني (النسر = نسر)
+function nameHasWords(full, query) {
+    return normAr(query).split(' ').filter(Boolean).every(w => full.includes(w) || (w.startsWith('ال') && w.length > 3 && full.includes(w.slice(2))));
+}
 function fillWaPhone(client) {
     const phoneEl = document.getElementById('waPhone');
     const note = document.getElementById('waPhoneNote');
     phoneEl.value = ''; note.style.display = 'none';
+    hideSuggestions(document.getElementById('waClient'));
     if (!client) return;
+    // الاسم مسجل عندنا أو مكتوب في جهات الاتصال بنفس الاسم بالظبط
     const direct = db.clients[client] || contactPhoneFor(client);
     if (direct) { phoneEl.value = direct; return; }
-    const k = normAr(client);
-    const hits = loadDeviceContacts().filter(c => c.key.includes(k) || k.includes(c.key));
-    const phones = [...new Set(hits.map(c => c.phone))];
-    if (phones.length === 1) {
-        phoneEl.value = phones[0];
-        note.innerText = `الرقم ده من جهات الاتصال باسم «${hits[0].name}»`;
-        note.style.display = 'block';
-    } else if (phones.length > 1) {
-        note.innerText = `فيه ${phones.length} أرقام في جهات الاتصال فيها «${client}». اختار الصح من القايمة.`;
+    // جهات اتصال فيها نفس الكلمات: ما نختارش لوحدنا، نعرض القايمة وهو يختار
+    const hits = normAr(client).length >= 2 ? loadDeviceContacts().filter(c => nameHasWords(c.key, client)) : [];
+    if (hits.length) {
+        note.innerText = hits.length === 1
+            ? `لقيت «${hits[0].name}» في جهات الاتصال. لو هو ده دوس عليه من القايمة.`
+            : `لقيت ${hits.length} أسماء في جهات الاتصال فيها «${client}». اختار الصح من القايمة.`;
         note.style.display = 'block';
         const input = document.getElementById('waClient');
         setTimeout(() => showSuggestions(input), 50);
+    } else {
+        note.innerText = 'الاسم ده مش موجود في جهات الاتصال. اكتب الرقم بإيدك أو سيبه فاضي.';
+        note.style.display = 'block';
     }
 }
 
@@ -1896,6 +1904,7 @@ function refreshAll() {
     if (s === 'searchScreen') searchClients();
     if (s === 'workerScreen') renderWorker();
     if (s === 'settingsScreen') {
+        renderDriveBox();
         document.getElementById('shopNameInput').value = db.meta.shopName || '';
         document.getElementById('workersListBox').innerHTML = db.workers.map(w => `
             <div class="item-box" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px;">
@@ -2019,13 +2028,14 @@ function contactPhoneFor(name) {
 function suggestionsFor(q) {
     const k = normAr(q), digits = toEnDigits(q).replace(/\D/g, '');
     if (!k) return [];
-    const match = (name, phone) => normAr(name).includes(k) || (digits.length >= 3 && String(phone || '').replace(/\D/g, '').includes(digits));
+    const hasWords = n => nameHasWords(n, q);
+    const match = (name, phone) => hasWords(normAr(name)) || (digits.length >= 3 && String(phone || '').replace(/\D/g, '').includes(digits));
     const rank = name => (normAr(name).startsWith(k) ? 0 : 1);
     const clients = allClientNames().filter(n => match(n, db.clients[n]))
         .sort((a, b) => rank(a) - rank(b)).slice(0, 6)
         .map(n => ({ name: n, phone: db.clients[n] || '', client: true }));
     const known = new Set(clients.map(c => normAr(c.name)));
-    const contacts = loadDeviceContacts().filter(c => !known.has(c.key) && (c.key.includes(k) || (digits.length >= 3 && c.pkey.includes(digits))))
+    const contacts = loadDeviceContacts().filter(c => !known.has(c.key) && (hasWords(c.key) || (digits.length >= 3 && c.pkey.includes(digits))))
         .sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 12)
         .map(c => ({ name: c.name, phone: c.phone, client: false }));
     return [...clients, ...contacts];
@@ -2112,6 +2122,154 @@ function setupNameInputs() {
     });
 }
 setupNameInputs();
+
+/* ================= النسخ التلقائي على جوجل درايف ================= */
+const hasDrive = () => !!(window.AndroidApp && AndroidApp.driveConnect);
+const driveMeta = () => (db.meta.drive = db.meta.drive || {});
+let driveBusy = false, driveTimer = null, driveList = [];
+const DRIVE_EVERY = 6 * 3600 * 1000;    // بعد أي تعديل: نسخة كل 6 ساعات بالكتير
+const DRIVE_ON_OPEN = 12 * 3600 * 1000; // لما يفتح البرنامج: لو آخر نسخة أقدم من 12 ساعة
+
+function driveFileName() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `نسخة_الورشة_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+}
+function fmtDateTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+}
+
+function driveBackupNow(interactive) {
+    if (!hasDrive() || driveBusy) return;
+    if (!interactive && !driveMeta().connected) return;
+    driveBusy = true;
+    renderDriveBox('⏳ جاري رفع النسخة على درايف...');
+    AndroidApp.driveBackup(JSON.stringify(db), driveFileName(), !!interactive);
+}
+function scheduleDriveBackup() {
+    if (!hasDrive() || !driveMeta().connected) return;
+    if (Date.now() - (driveMeta().last || 0) < DRIVE_EVERY) return;
+    clearTimeout(driveTimer);
+    driveTimer = setTimeout(() => driveBackupNow(false), 8000);
+}
+function driveConnect() {
+    if (!hasDrive()) return;
+    renderDriveBox('⏳ افتح حساب جوجل واختار الإيميل...');
+    AndroidApp.driveConnect();
+}
+function driveDisconnect() {
+    if (!confirm('هتوقف النسخ التلقائي على درايف. النسخ القديمة هتفضل موجودة في درايف.\nتكمل؟')) return;
+    db.meta.drive = {};
+    saveDB(); renderDriveBox();
+    if (AndroidApp.driveSignOut) AndroidApp.driveSignOut();
+}
+function driveShowRestore() {
+    if (!hasDrive()) return;
+    renderDriveBox('⏳ جاري جلب النسخ من درايف...');
+    AndroidApp.driveList(true);
+}
+function driveRestore(id) {
+    const f = driveList.find(x => x.id === id);
+    if (!confirm(`هترجّع نسخة ${f ? f.name.replace('نسخة_الورشة_', '').replace('.json', '') : ''}.\nده هيستبدل كل البيانات الحالية على الموبايل. متأكد؟`)) return;
+    renderDriveBox('⏳ جاري تنزيل النسخة...');
+    AndroidApp.driveDownload(id);
+}
+function restoreFromText(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { alert('الملف ده بايظ ومش هينفع يترجّع'); return false; }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.stock) || !Array.isArray(data.payments)) { alert('الملف ده مش نسخة احتياطية من البرنامج'); return false; }
+    const keepDrive = db.meta.drive;
+    try { localStorage.setItem(DB_KEY + '_before_restore', JSON.stringify(db)); } catch (err) { }
+    db = normalize(data);
+    db.meta.drive = keepDrive;
+    saveDB(); refreshAll(); renderWorkersGrid();
+    return true;
+}
+
+// الردود اللي جاية من التطبيق (أندرويد)
+window.onDriveEvent = function (ev) {
+    ev = ev || {};
+    const m = driveMeta();
+    if (ev.type === 'connected') {
+        m.connected = true; m.email = ev.email || m.email || ''; m.error = '';
+        saveDB(); renderDriveBox();
+        alert('تم ربط جوجل درايف ✅\nمن دلوقتي البرنامج هيرفع نسخة لوحده.');
+        driveBackupNow(false);
+    } else if (ev.type === 'backup') {
+        driveBusy = false;
+        if (ev.ok) {
+            m.connected = true; m.last = Date.now(); m.error = '';
+            if (ev.email) m.email = ev.email;
+            db.meta.lastBackup = Date.now();
+            saveDB(); refreshAll();
+        } else {
+            m.error = ev.error || 'unknown';
+            if (ev.error === 'needs_login') m.connected = false;
+            saveDB();
+            if (ev.interactive) alert('ما قدرتش أرفع النسخة على درايف.\n' + driveErrorText(ev.error));
+        }
+        renderDriveBox();
+    } else if (ev.type === 'list') {
+        if (!ev.ok) { renderDriveBox(); alert('ما قدرتش أجيب النسخ من درايف.\n' + driveErrorText(ev.error)); return; }
+        driveList = ev.files || [];
+        renderDriveBox();
+        if (!driveList.length) alert('مفيش نسخ على درايف للحساب ده لسه.');
+    } else if (ev.type === 'download') {
+        if (!ev.ok) { renderDriveBox(); alert('ما قدرتش أنزّل النسخة.\n' + driveErrorText(ev.error)); return; }
+        if (restoreFromText(ev.content)) { driveList = []; renderDriveBox(); alert('تم استرجاع النسخة من درايف بنجاح ✅'); }
+        else renderDriveBox();
+    } else if (ev.type === 'error') {
+        driveBusy = false;
+        renderDriveBox();
+        alert(driveErrorText(ev.error));
+    }
+};
+function driveErrorText(e) {
+    if (e === 'needs_login') return 'محتاج تربط حساب جوجل تاني: الإعدادات ← ربط جوجل درايف.';
+    if (e === 'cancelled') return 'اتلغى اختيار الحساب.';
+    if (e === 'no_network') return 'مفيش نت دلوقتي. هيحاول تاني لوحده لما النت يرجع.';
+    if (e === 'no_play_services') return 'الموبايل ده مفيهوش خدمات جوجل، فالنسخ على درايف مش هينفع عليه. استخدم زرار «إرسال نسخة احتياطية».';
+    return 'حصلت مشكلة: ' + (e || 'غير معروفة');
+}
+
+function renderDriveBox(status) {
+    const box = document.getElementById('driveBox');
+    if (!box) return;
+    if (!hasDrive()) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const m = driveMeta();
+    let html = '<h3>☁️ النسخ التلقائي على جوجل درايف</h3>';
+    if (m.connected) {
+        html += `<div class="item-box" style="padding:8px 12px; margin-bottom:8px;">
+            <div>✅ مربوط بـ <strong style="direction:ltr; display:inline-block">${esc(m.email || 'حساب جوجل')}</strong></div>
+            <div class="muted">${m.last ? 'آخر نسخة اترفعت: ' + esc(fmtDateTime(m.last)) : 'لسه ما اترفعتش نسخة'}</div>
+            ${m.error && m.error !== 'needs_login' ? `<div class="muted" style="color:#b45309">آخر محاولة ما نجحتش: ${esc(driveErrorText(m.error))}</div>` : ''}
+        </div>
+        <button class="btn btn-primary" onclick="driveBackupNow(true)">رفع نسخة دلوقتي ☁️</button>
+        <button class="btn btn-outline" onclick="driveShowRestore()">استرجاع نسخة من درايف ⬇️</button>
+        <button class="btn btn-outline btn-small" style="margin-top:6px" onclick="driveDisconnect()">إيقاف الربط</button>`;
+    } else {
+        html += `<div class="muted" style="margin-bottom:8px; line-height:1.6">اربط حساب جوجل مرة واحدة، والبرنامج هيرفع نسخة لوحده على درايف بتاعك كل يوم. لو الموبايل ضاع، تسطّب البرنامج على أي موبايل وترجّع كل حاجة.</div>
+        ${m.error === 'needs_login' ? '<div class="wa-note">النسخ على درايف واقف. دوس «ربط جوجل درايف» تاني.</div>' : ''}
+        <button class="btn btn-primary" onclick="driveConnect()">ربط جوجل درايف 🔗</button>
+        <button class="btn btn-outline" onclick="driveShowRestore()">موبايل جديد؟ استرجاع نسخة من درايف ⬇️</button>`;
+    }
+    if (status) html += `<div class="muted" style="margin-top:8px">${esc(status)}</div>`;
+    if (driveList.length) {
+        html += '<div class="list-title" style="margin-top:10px">اختار النسخة اللي عايز ترجّعها:</div>';
+        html += driveList.map(f => `<div class="item-box" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px;">
+            <div><strong>${esc(f.name.replace('نسخة_الورشة_', '').replace('.json', ''))}</strong>
+            <div class="muted">${esc(fmtDateTime(Date.parse(f.modifiedTime)))}</div></div>
+            <button class="btn btn-primary btn-small" onclick="driveRestore('${esc(f.id)}')">استرجاع</button></div>`).join('');
+    }
+    box.innerHTML = html;
+}
+// أول ما البرنامج يفتح
+setTimeout(() => {
+    renderDriveBox();
+    if (hasDrive() && driveMeta().connected && Date.now() - (driveMeta().last || 0) > DRIVE_ON_OPEN) driveBackupNow(false);
+}, 3000);
 
 /* ================= التثبيت كتطبيق والعمل من غير نت ================= */
 let deferredInstall = null;
