@@ -1,13 +1,19 @@
 package com.mostafa.warsha;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.provider.ContactsContract;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
@@ -23,13 +29,21 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
+    private static final int PICK_CONTACT = 2;
+    private static final int PERM_CONTACTS = 3;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private String contactTarget = "";
+    private String pendingShared = null;
+    private boolean pageReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +66,12 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return openExternal(request.getUrl());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                deliverShared();
             }
         });
 
@@ -108,7 +128,29 @@ public class MainActivity extends Activity {
             }
         });
 
+        readShared(getIntent());
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        readShared(intent);
+        deliverShared();
+    }
+
+    private void readShared(Intent intent) {
+        if (intent != null && Intent.ACTION_SEND.equals(intent.getAction())) {
+            String t = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (t != null && !t.trim().isEmpty()) pendingShared = t;
+        }
+    }
+
+    private void deliverShared() {
+        if (!pageReady || pendingShared == null) return;
+        String t = pendingShared;
+        pendingShared = null;
+        web.evaluateJavascript("window.receiveSharedText && window.receiveSharedText(" + JSONObject.quote(t) + ")", null);
     }
 
     private boolean openExternal(Uri uri) {
@@ -123,6 +165,19 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    private boolean hasContactsPermission() {
+        return checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERM_CONTACTS) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            web.evaluateJavascript("window.onContactsPermission && window.onContactsPermission(" + ok + ")", null);
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -133,6 +188,18 @@ public class MainActivity extends Activity {
             }
             fileCallback.onReceiveValue(res);
             fileCallback = null;
+        } else if (requestCode == PICK_CONTACT && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            String name = "", number = "";
+            try (Cursor c = getContentResolver().query(data.getData(),
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    name = c.getString(0);
+                    number = c.getString(1);
+                }
+            } catch (Exception e) { }
+            web.evaluateJavascript("window.onContactPicked && window.onContactPicked(" + JSONObject.quote(contactTarget) + ","
+                    + JSONObject.quote(name == null ? "" : name) + "," + JSONObject.quote(number == null ? "" : number) + ")", null);
         }
     }
 
@@ -143,6 +210,56 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public String getContacts() {
+            if (!hasContactsPermission()) return "[]";
+            JSONArray arr = new JSONArray();
+            try (Cursor c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC")) {
+                while (c != null && c.moveToNext()) {
+                    JSONObject o = new JSONObject();
+                    o.put("name", c.getString(0));
+                    o.put("phone", c.getString(1));
+                    arr.put(o);
+                }
+            } catch (Exception e) { }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void requestContactsPermission() {
+            runOnUiThread(() -> {
+                if (!hasContactsPermission()) requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, PERM_CONTACTS);
+            });
+        }
+
+        @JavascriptInterface
+        public void pickContact(final String target) {
+            runOnUiThread(() -> {
+                contactTarget = target == null ? "" : target;
+                try {
+                    Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+                    startActivityForResult(i, PICK_CONTACT);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "مش لاقي جهات الاتصال", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getClipboard() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                ClipData clip = cm.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence t = clip.getItemAt(0).coerceToText(MainActivity.this);
+                    return t == null ? "" : t.toString();
+                }
+            } catch (Exception e) { }
+            return "";
+        }
+
         @JavascriptInterface
         public void shareFile(final String b64, final String name, final String mime, final String text) {
             runOnUiThread(() -> {
