@@ -29,6 +29,25 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
+import com.google.android.gms.common.api.Scope;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -39,6 +58,15 @@ public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
     private static final int PICK_CONTACT = 2;
     private static final int PERM_CONTACTS = 3;
+    private static final int DRIVE_AUTH = 4;
+    private static final String DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    private static final String FOLDER_NAME = "نسخ الورشة";
+    private static final int KEEP_BACKUPS = 30;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private String driveToken = null;
+    private DriveTask pendingDrive = null;
+
+    private interface DriveTask { void run(String token) throws Exception; }
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String contactTarget = "";
@@ -188,6 +216,17 @@ public class MainActivity extends Activity {
             }
             fileCallback.onReceiveValue(res);
             fileCallback = null;
+        } else if (requestCode == DRIVE_AUTH) {
+            DriveTask task = pendingDrive;
+            pendingDrive = null;
+            if (resultCode != RESULT_OK || data == null) { driveEvent("{\"type\":\"error\",\"error\":\"cancelled\"}"); return; }
+            try {
+                AuthorizationResult r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                driveToken = r.getAccessToken();
+                if (task != null && driveToken != null) runDrive(task, driveToken);
+            } catch (Exception e) {
+                driveEvent("{\"type\":\"error\",\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}");
+            }
         } else if (requestCode == PICK_CONTACT && resultCode == RESULT_OK && data != null && data.getData() != null) {
             String name = "", number = "";
             try (Cursor c = getContentResolver().query(data.getData(),
@@ -209,7 +248,189 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
+    // ======================= جوجل درايف =======================
+    private void driveEvent(final String json) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onDriveEvent && window.onDriveEvent(" + json + ")", null));
+    }
+
+    private boolean hasPlayServices() {
+        return GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS;
+    }
+
+    // ياخد تصريح الدخول لدرايف. لو محتاج المستخدم يختار حساب وinteractive=false بيرجّع needs_login
+    private void withDrive(final boolean interactive, final String failType, final DriveTask task) {
+        runOnUiThread(() -> {
+            if (!hasPlayServices()) { driveEvent("{\"type\":\"" + failType + "\",\"ok\":false,\"error\":\"no_play_services\",\"interactive\":" + interactive + "}"); return; }
+            AuthorizationRequest req = AuthorizationRequest.builder()
+                    .setRequestedScopes(Collections.singletonList(new Scope(DRIVE_SCOPE))).build();
+            Identity.getAuthorizationClient(this).authorize(req)
+                    .addOnSuccessListener(result -> {
+                        if (result.hasResolution()) {
+                            if (!interactive) { driveEvent("{\"type\":\"" + failType + "\",\"ok\":false,\"error\":\"needs_login\",\"interactive\":false}"); return; }
+                            try {
+                                pendingDrive = task;
+                                startIntentSenderForResult(result.getPendingIntent().getIntentSender(), DRIVE_AUTH, null, 0, 0, 0);
+                            } catch (Exception e) {
+                                pendingDrive = null;
+                                driveEvent("{\"type\":\"error\",\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}");
+                            }
+                        } else {
+                            driveToken = result.getAccessToken();
+                            runDrive(task, driveToken);
+                        }
+                    })
+                    .addOnFailureListener(e -> driveEvent("{\"type\":\"" + failType + "\",\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + ",\"interactive\":" + interactive + "}"));
+        });
+    }
+
+    private void runDrive(final DriveTask task, final String token) {
+        io.execute(() -> {
+            try { task.run(token); }
+            catch (UnknownHostException e) { driveEvent("{\"type\":\"error\",\"error\":\"no_network\"}"); }
+            catch (Exception e) { driveEvent("{\"type\":\"error\",\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}"); }
+        });
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        if (in == null) return "";
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        in.close();
+        return bo.toString("UTF-8");
+    }
+
+    private static String http(String method, String url, String token, String contentType, byte[] body) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        if ("PATCH".equals(method)) { c.setRequestMethod("POST"); c.setRequestProperty("X-HTTP-Method-Override", "PATCH"); }
+        else c.setRequestMethod(method);
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(60000);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", contentType);
+            OutputStream os = c.getOutputStream();
+            os.write(body);
+            os.close();
+        }
+        int code = c.getResponseCode();
+        String res = readAll(code >= 400 ? c.getErrorStream() : c.getInputStream());
+        if (code == 401) throw new Exception("needs_login");
+        if (code >= 400) throw new Exception("HTTP " + code + " " + res);
+        return res;
+    }
+
+    private static String q(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
+
+    private static String folderId(String token) throws Exception {
+        String query = "name = '" + FOLDER_NAME + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+        JSONObject r = new JSONObject(http("GET", "https://www.googleapis.com/drive/v3/files?q=" + q(query) + "&fields=files(id)&spaces=drive", token, null, null));
+        JSONArray f = r.optJSONArray("files");
+        if (f != null && f.length() > 0) return f.getJSONObject(0).getString("id");
+        JSONObject meta = new JSONObject();
+        meta.put("name", FOLDER_NAME);
+        meta.put("mimeType", "application/vnd.google-apps.folder");
+        JSONObject created = new JSONObject(http("POST", "https://www.googleapis.com/drive/v3/files?fields=id", token,
+                "application/json; charset=UTF-8", meta.toString().getBytes(StandardCharsets.UTF_8)));
+        return created.getString("id");
+    }
+
+    private static JSONArray listBackups(String token, String folder) throws Exception {
+        String query = "'" + folder + "' in parents and trashed = false";
+        JSONObject r = new JSONObject(http("GET", "https://www.googleapis.com/drive/v3/files?q=" + q(query)
+                + "&orderBy=modifiedTime%20desc&pageSize=100&fields=files(id,name,modifiedTime,size)&spaces=drive", token, null, null));
+        JSONArray f = r.optJSONArray("files");
+        return f == null ? new JSONArray() : f;
+    }
+
+    private static String email(String token) {
+        try {
+            JSONObject r = new JSONObject(http("GET", "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", token, null, null));
+            return r.getJSONObject("user").optString("emailAddress", "");
+        } catch (Exception e) { return ""; }
+    }
+
+    private static void uploadBackup(String token, String json, String name) throws Exception {
+        String folder = folderId(token);
+        byte[] data = json.getBytes(StandardCharsets.UTF_8);
+        JSONArray files = listBackups(token, folder);
+        String existing = null;
+        for (int i = 0; i < files.length(); i++) {
+            if (name.equals(files.getJSONObject(i).optString("name"))) { existing = files.getJSONObject(i).getString("id"); break; }
+        }
+        if (existing != null) {
+            http("PATCH", "https://www.googleapis.com/upload/drive/v3/files/" + existing + "?uploadType=media", token, "application/json", data);
+        } else {
+            String b = "warsha" + System.currentTimeMillis();
+            JSONObject meta = new JSONObject();
+            meta.put("name", name);
+            meta.put("mimeType", "application/json");
+            meta.put("parents", new JSONArray().put(folder));
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            body.write(("--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta + "\r\n--" + b + "\r\nContent-Type: application/json\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            body.write(data);
+            body.write(("\r\n--" + b + "--").getBytes(StandardCharsets.UTF_8));
+            http("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", token, "multipart/related; boundary=" + b, body.toByteArray());
+            // نسيب آخر 30 نسخة بس
+            JSONArray all = listBackups(token, folder);
+            for (int i = KEEP_BACKUPS; i < all.length(); i++) {
+                try { http("DELETE", "https://www.googleapis.com/drive/v3/files/" + all.getJSONObject(i).getString("id"), token, null, null); } catch (Exception ignored) { }
+            }
+        }
+    }
+
     private class Bridge {
+        @JavascriptInterface
+        public void driveConnect() {
+            withDrive(true, "error", token -> {
+                String mail = email(token);
+                driveEvent("{\"type\":\"connected\",\"email\":" + JSONObject.quote(mail) + "}");
+            });
+        }
+
+        @JavascriptInterface
+        public void driveBackup(final String json, final String name, final boolean interactive) {
+            withDrive(interactive, "backup", token -> {
+                try {
+                    uploadBackup(token, json, name);
+                    driveEvent("{\"type\":\"backup\",\"ok\":true,\"interactive\":" + interactive + "}");
+                } catch (UnknownHostException e) {
+                    driveEvent("{\"type\":\"backup\",\"ok\":false,\"error\":\"no_network\",\"interactive\":" + interactive + "}");
+                } catch (Exception e) {
+                    driveEvent("{\"type\":\"backup\",\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + ",\"interactive\":" + interactive + "}");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void driveList(final boolean interactive) {
+            withDrive(interactive, "list", token -> {
+                try {
+                    JSONArray files = listBackups(token, folderId(token));
+                    driveEvent("{\"type\":\"list\",\"ok\":true,\"files\":" + files + "}");
+                } catch (Exception e) {
+                    driveEvent("{\"type\":\"list\",\"ok\":false,\"error\":" + JSONObject.quote(e instanceof UnknownHostException ? "no_network" : String.valueOf(e.getMessage())) + "}");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void driveDownload(final String id) {
+            withDrive(true, "download", token -> {
+                try {
+                    String content = http("GET", "https://www.googleapis.com/drive/v3/files/" + q(id) + "?alt=media", token, null, null);
+                    driveEvent("{\"type\":\"download\",\"ok\":true,\"content\":" + JSONObject.quote(content) + "}");
+                } catch (Exception e) {
+                    driveEvent("{\"type\":\"download\",\"ok\":false,\"error\":" + JSONObject.quote(e instanceof UnknownHostException ? "no_network" : String.valueOf(e.getMessage())) + "}");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void driveSignOut() { driveToken = null; }
+
         @JavascriptInterface
         public String getContacts() {
             if (!hasContactsPermission()) return "[]";
