@@ -121,6 +121,21 @@
         .list-title { font-size: 0.95rem; font-weight: 800; margin: 14px 0 8px; color: #334155; }
         .empty { color: #94a3b8; text-align: center; padding: 10px; font-size: 0.88rem; }
         html { background: #f1f5f9; }
+        .ac-wrap { position: relative; }
+        .ac-list { position: absolute; top: 100%; right: 0; left: 0; z-index: 50; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 2px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); max-height: 260px; overflow-y: auto; display: none; }
+        .ac-item { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+        .ac-item:active { background: #eff6ff; }
+        .ac-item .ac-name { font-weight: 700; }
+        .ac-item .ac-phone { font-size: 0.78rem; color: #64748b; direction: ltr; }
+        .ac-tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 8px; background: #e0f2fe; color: #0369a1; white-space: nowrap; }
+        .ac-tag.client { background: #dcfce7; color: #15803d; }
+        .label-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .contact-btn { border: none; background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 0.75rem; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-family: inherit; }
+        .wa-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+        .wa-row input { margin: 0; }
+        .wa-row .wa-item-name { flex: 1; }
+        .wa-row .wa-item-qty { width: 70px; flex: none; text-align: center; }
+        .wa-note { font-size: 0.8rem; color: #b45309; background: #fef3c7; padding: 6px 8px; border-radius: 8px; margin-bottom: 8px; }
 
         .install-banner {
             margin: 10px 16px 0; background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff;
@@ -249,7 +264,7 @@
         <h3>تسجيل استلام مواتير (يدعم تعدد الأصناف)</h3>
         <div class="form-group">
             <label>اسم العميل (اكتب الاسم ليظهر رقمه تلقائياً)</label>
-            <input type="text" id="inClient" list="clientsList" oninput="autoFillPhone('inClient', 'inPhone')" placeholder="مثال: اجريتاج / النسر">
+            <input type="text" id="inClient" data-phone="inPhone" autocomplete="off" placeholder="اكتب الاسم أو اختار من جهات الاتصال">
         </div>
         <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="inPhone" placeholder="01000000000"></div>
         <label>الأصناف والكميات المستلمة (الصنف / العدد / الفني):</label>
@@ -302,7 +317,7 @@
 <div id="clientsScreen" class="screen">
     <div class="card">
         <h3>إضافة عميل جديد</h3>
-        <div class="form-group"><label>اسم العميل</label><input type="text" id="newClientName" placeholder="اسم العميل أو الشركة"></div>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="newClientName" data-phone="newClientPhone" autocomplete="off" placeholder="اسم العميل أو الشركة"></div>
         <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="newClientPhone" placeholder="01000000000"></div>
         <button class="btn btn-primary" onclick="addClient()">حفظ العميل 👤</button>
     </div>
@@ -320,7 +335,7 @@
 <div id="cashScreen" class="screen">
     <div class="card">
         <h3>تسجيل تحصيل نقدي (كاش)</h3>
-        <div class="form-group"><label>اسم العميل</label><input type="text" id="cashClient" list="clientsList"></div>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="cashClient" autocomplete="off"></div>
         <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="cashAmount"></div>
         <div class="form-group"><label>البيان</label><input type="text" id="cashNote" placeholder="سداد حساب / دفعة"></div>
         <button class="btn btn-primary" onclick="addPayment('نقدي', 'cashClient', 'cashAmount', 'cashNote')">حفظ التحصيل النقدي 💵</button>
@@ -338,7 +353,7 @@
                 <option value="إنستاباي">إنستاباي</option>
             </select>
         </div>
-        <div class="form-group"><label>اسم العميل</label><input type="text" id="walletClient" list="clientsList"></div>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="walletClient" autocomplete="off"></div>
         <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="walletAmount"></div>
         <div class="form-group"><label>رقم العملية / ملاحظة</label><input type="text" id="walletNote"></div>
         <button class="btn btn-primary" onclick="addWalletPayment()">حفظ التحويل 📱</button>
@@ -353,7 +368,7 @@
     </div>
     <div class="card">
         <h4>إضافة دين جديد على عميل</h4>
-        <div class="form-group"><label>اسم العميل</label><input type="text" id="recName" list="clientsList"></div>
+        <div class="form-group"><label>اسم العميل</label><input type="text" id="recName" autocomplete="off"></div>
         <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" inputmode="numeric" id="recAmount"></div>
         <div class="form-group"><label>السبب / البيان</label><input type="text" id="recNote"></div>
         <button class="btn btn-danger" onclick="addManualDebt('receivable')">تسجيل دين على عميل 🔴</button>
@@ -537,12 +552,15 @@
 <div id="waScreen" class="screen">
     <div class="card">
         <h3>1. الصق رسالة جروب فريق العمل</h3>
+        <button class="btn btn-whatsapp" onclick="pasteWaMessage()">📋 لصق الرسالة من الواتساب وتحليلها</button>
+        <div class="muted" style="margin:4px 0 10px; line-height:1.6">في الواتساب: اضغط على الرسالة ضغطة طويلة، واختار نسخ (تقدر تحدد كذا رسالة مع بعض)، وارجع هنا ودوس الزرار.</div>
         <div class="form-group"><label>الفني مرسل الرسالة:</label><select id="waWorker" class="worker-select"></select></div>
-        <textarea id="waInput" rows="3" placeholder="مثال: دخول 10 ماتور بيفت من اجريتاج&#10;أو: خروج لف 4 ماتور في 2000 وصيانة 5 في 500 لـ اجريتاج"></textarea>
+        <textarea id="waInput" rows="3" placeholder="مثال: النسر جاب 5 ماتور مياه&#10;أو: احمد عوض&#10;دخول ٥ ماتور مياه و ٢ ماتور تسميد"></textarea>
         <button class="btn btn-success" onclick="parseWaMessage()">تحليل الرسالة تلقائياً ⚡</button>
 
         <div id="waPreview" style="display:none; margin-top:12px; border:2px dashed #22c55e; padding:10px; border-radius:10px; background:#f0fdf4;">
             <h4 style="margin:0 0 8px; color:#15803d;">🔍 ما فهمه البرنامج (عدّل إذا لزم الأمر):</h4>
+            <div id="waQueueNote" class="wa-note" style="display:none;"></div>
             <div class="form-group">
                 <label>نوع الحركة:</label>
                 <select id="waType" onchange="waTypeChanged()">
@@ -553,8 +571,14 @@
                     <option value="pay">🟠 له دين (علينا للغير)</option>
                 </select>
             </div>
-            <div class="form-group"><label>اسم العميل / المورد:</label><input type="text" id="waClient" list="clientsList"></div>
-            <div class="form-group"><label>التفاصيل / الأصناف:</label><input type="text" id="waDetails"></div>
+            <div class="form-group"><label>اسم العميل / المورد:</label><input type="text" id="waClient" data-phone="waPhone" autocomplete="off"></div>
+            <div class="form-group"><label>رقم الواتساب:</label><input type="tel" id="waPhone" placeholder="01000000000"><div id="waPhoneNote" class="muted" style="display:none; margin-top:4px; color:#0369a1;"></div></div>
+            <div id="waItemsGroup">
+                <label>الأصناف (النوع / العدد):</label>
+                <div id="waItems"></div>
+                <button class="btn btn-outline btn-small" onclick="addWaItemRow('', 1)">+ إضافة صنف</button>
+            </div>
+            <div class="form-group" id="waDetailsGroup"><label>التفاصيل / البيان:</label><input type="text" id="waDetails"></div>
             <div class="form-group" id="waQtyGroup"><label>عدد المواتير:</label><input type="number" inputmode="numeric" id="waQty" value="1"></div>
             <div class="form-group" id="waAmountGroup"><label>المبلغ الإجمالي:</label><input type="number" inputmode="numeric" id="waAmount" value="0"></div>
             <div class="form-group" id="waPaidGroup"><label>المدفوع كاش الآن (الباقي يتسجل عليه دين):</label><input type="number" inputmode="numeric" id="waPaid" value="0"></div>
@@ -564,7 +588,7 @@
 
     <div class="card">
         <h3>2. نماذج سريعة للفريق (اضغط للنسخ)</h3>
-        <button class="btn btn-outline" onclick="copyText('دخول 10 ماتور بيفت من اجريتاج')">نسخ صيغة الاستلام 📋</button>
+        <button class="btn btn-outline" onclick="copyText('النسر جاب 5 ماتور مياه')">نسخ صيغة الاستلام 📋</button>
         <button class="btn btn-outline" onclick="copyText('خروج لف 4 ماتور في 2000 وصيانة 5 في 500 لـ اجريتاج')">نسخ صيغة التسليم التفصيلية 📋</button>
         <button class="btn btn-outline" onclick="copyText('تحصيل 3000 نقدي من اجريتاج')">نسخ صيغة التحصيل 📋</button>
     </div>
@@ -636,6 +660,7 @@ function allClientNames() {
 }
 function ensureClient(name, phone) {
     if (!name) return;
+    if (!phone && typeof contactPhoneFor === 'function') phone = contactPhoneFor(name);
     if (phone) db.clients[name] = phone;
     else if (!(name in db.clients)) db.clients[name] = '';
 }
@@ -1245,77 +1270,247 @@ function updateBackupAlert() {
 }
 
 /* ================= رسائل جروب الواتساب ================= */
-function parseWaMessage() {
-    const raw = val('waInput');
-    if (!raw) { alert('الصق رسالة الواتساب أولاً'); return; }
-    const text = raw.replace(/\n/g, ' ');
+const toEnDigits = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const normAr = s => toEnDigits(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').toLowerCase().trim();
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const W_IN = ['دخول', 'دخل', 'داخل', 'استلام', 'استلمت', 'استلمنا', 'جاب', 'جابلنا', 'جابلي', 'جه', 'جاله', 'جالنا', 'وصل', 'وصلنا', 'وصلت', 'نزل', 'نزلنا', 'بعت', 'بعتلنا'];
+const W_OUT = ['خروج', 'خرج', 'خارج', 'تسليم', 'سلمت', 'سلمنا', 'سلم', 'اتسلم', 'اتسلمو', 'اتسلموا', 'لف', 'صيانه', 'صيانة'];
+const W_CASH = ['تحصيل', 'حصلت', 'حصلنا', 'قبض', 'قبضت', 'قبضنا', 'فلوس', 'دفع', 'دفعلي', 'دفعلنا', 'نقدي', 'نقدا', 'كاش'];
+const W_FILL = ['من', 'لـ', 'للـ', 'ل', 'عند', 'بتاع', 'بتوع', 'حساب', 'النهارده', 'النهاردة', 'اليوم', 'انهارده', 'عدد', 'فيه', 'في'];
+const wordIndex = (text, words) => {
+    let best = -1;
+    words.forEach(w => {
+        const m = text.match(new RegExp('(^|[\\s،,.])' + escRe(w) + '(?=$|[\\s،,.:])'));
+        if (m && (best < 0 || m.index < best)) best = m.index;
+    });
+    return best;
+};
+const stripWords = (text, words) => words.reduce((t, w) => t.replace(new RegExp('(^|\\s)' + escRe(w) + '(?=$|\\s)', 'g'), ' '), text);
+
+// يقسم الكلام المنسوخ من الواتساب لرسايل، ويطلع اسم المرسل لو موجود
+function splitWaMessages(raw) {
+    const text = toEnDigits(raw).replace(/[\u200e\u200f\u202a-\u202e]/g, '');
+    const head = /^\s*\[[^\]\n]{4,40}\]\s*([^:\n]{1,40}):\s*/gm;
+    const marks = [...text.matchAll(head)];
+    if (marks.length === 0) return [{ sender: '', body: text.trim() }];
+    return marks.map((m, i) => ({
+        sender: m[1].trim(),
+        body: text.slice(m.index + m[0].length, i + 1 < marks.length ? marks[i + 1].index : text.length).trim()
+    })).filter(x => x.body);
+}
+
+function findKnownClient(text) {
+    const t = ' ' + normAr(text) + ' ';
+    const names = allClientNames().filter(n => n && n.length > 1).sort((a, b) => b.length - a.length);
+    return names.find(n => new RegExp('(^|\\s|ل|لـ)' + escRe(normAr(n)) + '(?=\\s|$|[،,.])').test(t)) || '';
+}
+
+function extractClient(body) {
+    const flat = body.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+    const known = findKnownClient(flat);
+    if (known) return known;
+    const verbs = [...W_IN, ...W_OUT, ...W_CASH, 'عليه', 'له'];
+    // «النسر جاب 5 ماتور» : الاسم قبل الفعل
+    const vm = flat.match(new RegExp('^(.{2,30}?)\\s+(?:' + verbs.map(escRe).join('|') + ')(?=\\s|$)'));
+    if (vm && !/\d/.test(vm[1]) && wordIndex(vm[1], verbs) < 0) return vm[1].trim();
+    // «من اجريتاج» / «لـ اجريتاج» / «عند النسر»
+    const pm = flat.match(/(?:^|\s)(?:من|لـ|للـ|ل|عند|حساب)\s*([^\d\s،,.][^\d،,.]*?)(?=\s+(?:في|بـ|ب|و|بمبلغ|نقدي|نقدا|كاش)(?:\s|$)|\s*\d|[،,.]|$)/);
+    if (pm) {
+        const name = stripWords(pm[1], [...W_FILL, ...W_IN, ...W_OUT, ...W_CASH]).replace(/\s+/g, ' ').trim();
+        if (name && !/^(ماتور|موتور|مواتير)/.test(name)) return name;
+    }
+    // سطر لوحده من غير أرقام ولا كلمات حركة = اسم العميل
+    const line = body.split('\n').map(l => l.trim()).find(l => l && !/\d/.test(l) && wordIndex(l, verbs) < 0 && l.split(' ').length <= 4);
+    return line || '';
+}
+
+function cleanItemName(d) {
+    d = stripWords(' ' + d + ' ', W_FILL).replace(/^[\s\-–:+،,.و]+|[\s\-–:+،,.]+$/g, '').replace(/\s+/g, ' ').trim();
+    d = d.replace(/^(?:مواتير|موتور|ماتورات|موتورات)(?=\s|$)/, 'ماتور');
+    return d || 'ماتور';
+}
+
+// «5 ماتور مياه و 2 ماتور تسميد 4 حصان» → [{item, qty}]
+function extractItems(text) {
+    const t = text.replace(/\n+/g, ' + ').replace(/\s+/g, ' ').trim();
+    const segs = t.split(/\s*(?:\+|،|,|\s+و\s*(?=\d)|\s+(?=\d+\s*(?:ماتور|موتور|مواتير|طلمبه|طلمبة|طلمبات)))\s*/).map(x => x.trim()).filter(Boolean);
+    const items = [];
+    segs.forEach(seg => {
+        seg = seg.replace(/^و\s*/, '');
+        let qty = 1, name = seg;
+        let m = seg.match(/^(\d+)\s*(.*)$/);
+        if (m) { qty = Number(m[1]); name = m[2]; }
+        else if ((m = seg.match(/^(.*?)\s*(?:عدد|×|x|\*)\s*(\d+)$/))) { name = m[1]; qty = Number(m[2]); }
+        name = cleanItemName(name);
+        if (!/[\u0600-\u06FFa-z]/i.test(name) || (name === 'ماتور' && !m && items.length)) return;
+        items.push({ item: name, qty: qty || 1 });
+    });
+    return items.length ? items : [{ item: 'ماتور', qty: 1 }];
+}
+
+function parseOne(body) {
+    const flat = body.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+    const iIn = wordIndex(flat, W_IN), iOut = wordIndex(flat, W_OUT), iCash = wordIndex(flat, W_CASH);
     let type = 'in';
-    if (/خروج|تسليم|سلمت|لف|صيانة/.test(text)) type = 'out';
-    else if (/تحصيل|دفع|قبض|استلمت فلوس/.test(text)) type = 'cash';
-    else if (/عليه/.test(text)) type = 'rec';
-    else if (/له دين|علينا/.test(text)) type = 'pay';
+    if (/عليه\s*(?:دين|فلوس|\d)|عليه$/.test(flat)) type = 'rec';
+    else if (/له\s*(?:دين|فلوس)|علينا/.test(flat)) type = 'pay';
+    else if (iOut >= 0 && (iIn < 0 || iOut < iIn)) type = 'out';
+    else if (iCash >= 0 && iIn < 0 && !/ماتور|موتور|مواتير|طلمب/.test(flat)) type = 'cash';
 
-    let client = '';
-    const clientMatch = text.match(/(?:من|لـ|للـ|عند|ورشة|ل)\s+([^\d\n]+?)(?=$|\s+في|\s+بـ|\s+\d)/);
-    if (clientMatch) client = clientMatch[1].trim();
-    // لو الاسم يطابق عميل مسجل (حتى لو جزء منه) نستخدم المسجل
-    const known = allClientNames().find(n => text.includes(n));
-    if (known) client = known;
+    const client = extractClient(body);
+    let rest = body;
+    if (client) rest = rest.replace(new RegExp('(?:(?:من|لـ|للـ|ل|عند|حساب)\\s*)?' + escRe(client), 'g'), ' ');
+    else { const k = findKnownClient(body); if (k) rest = rest.split(k).join(' '); }
+    rest = stripWords(rest, [...W_IN, ...W_OUT.filter(w => !['لف', 'صيانه', 'صيانة'].includes(w)), 'عليه', 'له', 'دين']).replace(/[ \t]+/g, ' ').trim();
 
-    let amount = 0, qty = 1;
-    const nums = text.match(/\d+/g);
-    if (type === 'out') {
-        const pairs = [...text.matchAll(/(\d+)\s*(?:ماتور|موتور|مواتير|قطعة|ريشة)?\s*(?:في|×|\*|x)\s*(\d+)/g)];
-        if (pairs.length > 0) {
-            qty = 0;
-            pairs.forEach(p => { amount += Number(p[1]) * Number(p[2]); qty += Number(p[1]); });
-        } else if (nums) amount = Number(nums[nums.length - 1]);
-    } else if (type === 'in') {
-        if (nums) qty = Number(nums[0]);
-    } else if (nums) amount = Number(nums[0]);
+    const r = { type, client, items: [], details: '', qty: 1, amount: 0, paid: 0 };
+    if (type === 'in') {
+        r.items = extractItems(rest);
+    } else if (type === 'out') {
+        const paidM = rest.match(/(?:دفع|ودفع|مدفوع|كاش|نقدي)\s*(\d+)/);
+        if (paidM) { r.paid = Number(paidM[1]); rest = rest.replace(paidM[0], ' '); }
+        const pairs = [...rest.matchAll(/(\d+)\s*(?:ماتور|موتور|مواتير|قطعه|قطعة|ريشه|ريشة)?\s*(?:في|×|\*|x|ب|بـ)\s*(\d+)/g)];
+        if (pairs.length) { r.qty = 0; pairs.forEach(p => { r.amount += Number(p[1]) * Number(p[2]); r.qty += Number(p[1]); }); }
+        else {
+            const nums = (rest.match(/\d+/g) || []).map(Number);
+            if (nums.length >= 2) { r.qty = nums[0]; r.amount = nums[nums.length - 1]; }
+            else if (nums.length === 1) r.amount = nums[0];
+        }
+        r.details = rest.replace(/\s+/g, ' ').trim() || 'شغل';
+    } else {
+        const nums = (rest.match(/\d+/g) || []).map(Number);
+        r.amount = nums.length ? Math.max(...nums) : 0;
+        r.details = stripWords(rest.replace(/\d+/g, ' '), [...W_CASH, ...W_FILL, 'جنيه', 'ج']).replace(/\s+/g, ' ').trim();
+    }
+    return r;
+}
 
-    let details = text.replace(/^(?:دخول|خروج|استلام|تسليم|تحصيل)\s*/, '');
-    if (client) details = details.split(client).join('').replace(/\s(?:من|لـ|للـ|عند|ورشة|ل)\s*$/, '').replace(/\s+/g, ' ').trim();
-    if (type === 'in') details = details.replace(/^\d+\s*/, '').replace(/^(?:ماتور|موتور|مواتير)\s*/, '').trim() || 'موتور';
+let waQueue = [];
 
-    document.getElementById('waType').value = type;
-    document.getElementById('waClient').value = client;
-    document.getElementById('waDetails').value = details;
-    document.getElementById('waAmount').value = amount;
-    document.getElementById('waQty').value = qty;
-    document.getElementById('waPaid').value = 0;
+function addWaItemRow(item, qty) {
+    const row = document.createElement('div');
+    row.className = 'wa-row';
+    row.innerHTML = `<input type="text" class="wa-item-name" placeholder="نوع الموتور" value="${esc(item)}">
+        <input type="number" inputmode="numeric" class="wa-item-qty" value="${Number(qty) || 1}">
+        <button class="btn-del" style="border:none;border-radius:8px;padding:8px 10px;" onclick="this.parentElement.remove()">✕</button>`;
+    document.getElementById('waItems').appendChild(row);
+}
+
+function showWaParsed(msg) {
+    const r = parseOne(msg.body);
+    if (msg.sender) {
+        const w = db.workers.find(x => normAr(msg.sender).includes(normAr(x)) || normAr(x).includes(normAr(msg.sender)));
+        if (w) document.getElementById('waWorker').value = w;
+    }
+    document.getElementById('waInput').value = msg.body;
+    document.getElementById('waType').value = r.type;
+    document.getElementById('waClient').value = r.client;
+    fillWaPhone(r.client);
+    document.getElementById('waItems').innerHTML = '';
+    r.items.forEach(x => addWaItemRow(x.item, x.qty));
+    if (!r.items.length) addWaItemRow('', 1);
+    document.getElementById('waDetails').value = r.details;
+    document.getElementById('waAmount').value = r.amount;
+    document.getElementById('waQty').value = r.qty;
+    document.getElementById('waPaid').value = r.paid;
+    const note = document.getElementById('waQueueNote');
+    note.style.display = waQueue.length ? 'block' : 'none';
+    note.innerText = `فيه ${waQueue.length} رسالة تانية مستنية بعد دي. بعد ما تعتمد دي هتظهر اللي بعدها.`;
     document.getElementById('waPreview').style.display = 'block';
     waTypeChanged();
 }
 
+// رقم المورد: من العملاء المسجلين، أو من جهات الاتصال لو الاسم موجود فيها
+function fillWaPhone(client) {
+    const phoneEl = document.getElementById('waPhone');
+    const note = document.getElementById('waPhoneNote');
+    phoneEl.value = ''; note.style.display = 'none';
+    if (!client) return;
+    const direct = db.clients[client] || contactPhoneFor(client);
+    if (direct) { phoneEl.value = direct; return; }
+    const k = normAr(client);
+    const hits = loadDeviceContacts().filter(c => c.key.includes(k) || k.includes(c.key));
+    const phones = [...new Set(hits.map(c => c.phone))];
+    if (phones.length === 1) {
+        phoneEl.value = phones[0];
+        note.innerText = `الرقم ده من جهات الاتصال باسم «${hits[0].name}»`;
+        note.style.display = 'block';
+    } else if (phones.length > 1) {
+        note.innerText = `فيه ${phones.length} أرقام في جهات الاتصال فيها «${client}». اختار الصح من القايمة.`;
+        note.style.display = 'block';
+        const input = document.getElementById('waClient');
+        setTimeout(() => showSuggestions(input), 50);
+    }
+}
+
+function parseWaMessage() {
+    const raw = val('waInput');
+    if (!raw) { alert('الصق رسالة الواتساب أولاً'); return; }
+    const msgs = splitWaMessages(raw);
+    waQueue = msgs.slice(1);
+    showWaParsed(msgs[0]);
+}
+
+async function pasteWaMessage() {
+    let text = '';
+    try {
+        if (window.AndroidApp && AndroidApp.getClipboard) text = AndroidApp.getClipboard();
+        else if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+    } catch (e) { }
+    if (!text || !text.trim()) {
+        alert('مفيش رسالة منسوخة. انسخ الرسالة من الواتساب الأول، أو الصقها بإيدك في المربع.');
+        document.getElementById('waInput').focus();
+        return;
+    }
+    document.getElementById('waInput').value = text;
+    parseWaMessage();
+}
+
+// لما رسالة تتبعت للبرنامج من «مشاركة» في أي تطبيق
+window.receiveSharedText = function (text) {
+    if (!text) return;
+    openScreen('waScreen', '💬 ربط جروب فريق العمل');
+    document.getElementById('waInput').value = text;
+    parseWaMessage();
+};
+
 function waTypeChanged() {
     const t = document.getElementById('waType').value;
-    document.getElementById('waQtyGroup').style.display = (t === 'in' || t === 'out') ? 'block' : 'none';
+    document.getElementById('waItemsGroup').style.display = t === 'in' ? 'block' : 'none';
+    document.getElementById('waDetailsGroup').style.display = t === 'in' ? 'none' : 'block';
+    document.getElementById('waQtyGroup').style.display = t === 'out' ? 'block' : 'none';
     document.getElementById('waAmountGroup').style.display = t === 'in' ? 'none' : 'block';
     document.getElementById('waPaidGroup').style.display = t === 'out' ? 'block' : 'none';
-    document.querySelector('#waQtyGroup label').innerText = t === 'in' ? 'عدد المواتير المستلمة:' : 'عدد المواتير الخارجة (تتخصم من رصيده بالورشة):';
+    if (t === 'in' && !document.querySelector('#waItems .wa-row')) addWaItemRow('', 1);
+    document.querySelector('#waQtyGroup label').innerText = 'عدد المواتير الخارجة (تتخصم من رصيده بالورشة):';
 }
 
 function confirmWaImport() {
     const worker = document.getElementById('waWorker').value;
     const type = document.getElementById('waType').value;
     const client = val('waClient') || 'عميل عام';
+    const phone = val('waPhone');
     const details = val('waDetails');
     const amount = num('waAmount');
     const qty = num('waQty');
 
     if (type === 'in') {
-        if (qty <= 0) { alert('اكتب عدد المواتير'); return; }
-        ensureClient(client);
-        const item = details || 'موتور';
-        const ex = db.stock.find(s => s.client === client && s.item === item && s.worker === worker);
-        if (ex) ex.qty += qty;
-        else db.stock.unshift(stamp({ client, item, qty, worker }));
-        db.intake.unshift(stamp({ client, item, qty, worker }));
+        const rows = [...document.querySelectorAll('#waItems .wa-row')].map(r => ({
+            item: r.querySelector('.wa-item-name').value.trim() || 'ماتور',
+            qty: Number(toEnDigits(r.querySelector('.wa-item-qty').value)) || 0
+        })).filter(r => r.qty > 0);
+        if (!rows.length) { alert('اكتب عدد المواتير'); return; }
+        ensureClient(client, phone);
+        rows.forEach(({ item, qty }) => {
+            const ex = db.stock.find(s => s.client === client && s.item === item && s.worker === worker);
+            if (ex) ex.qty += qty;
+            else db.stock.unshift(stamp({ client, item, qty, worker }));
+            db.intake.unshift(stamp({ client, item, qty, worker }));
+        });
     } else if (type === 'out') {
         if (amount <= 0 && !confirm('المبلغ صفر. تكمل؟')) return;
-        ensureClient(client);
+        ensureClient(client, phone);
         const paid = Math.min(num('waPaid'), amount);
         const taken = [];
         let rem = qty;
@@ -1333,22 +1528,26 @@ function confirmWaImport() {
         if (amount - paid > 0) db.debts.unshift(stamp({ type: 'receivable', name: client, amount: amount - paid, paid: 0, ref: inv.id, note: `باقي فاتورة #${inv.no}: ${details}` }));
     } else if (type === 'cash') {
         if (amount <= 0) { alert('اكتب المبلغ'); return; }
-        ensureClient(client);
+        ensureClient(client, phone);
         const p = stamp({ client, amount, method: 'نقدي', note: `استلام (${worker}): ${details}` });
         if (clientReceivable(client) > 0 && confirm(`على ${client} دين ${fmt(clientReceivable(client))} ج.\nتخصم المبلغ من الدين؟`)) p.applied = applyToReceivables(client, amount);
         db.payments.unshift(p);
     } else if (type === 'rec') {
         if (amount <= 0) { alert('اكتب المبلغ'); return; }
-        ensureClient(client);
+        ensureClient(client, phone);
         db.debts.unshift(stamp({ type: 'receivable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
     } else if (type === 'pay') {
         if (amount <= 0) { alert('اكتب المبلغ'); return; }
         db.debts.unshift(stamp({ type: 'payable', name: client, amount, paid: 0, note: `${details} (${worker})` }));
     }
     saveDB();
+    refreshAll();
     document.getElementById('waInput').value = '';
     document.getElementById('waPreview').style.display = 'none';
-    alert(`تم تسجيل الحركة بنجاح باسم (${worker}) ✅`);
+    if (waQueue.length) {
+        alert(`تم تسجيل الحركة باسم (${worker}) ✅\nدلوقتي الرسالة اللي بعدها.`);
+        showWaParsed(waQueue.shift());
+    } else alert(`تم تسجيل الحركة بنجاح باسم (${worker}) ✅`);
 }
 
 function copyText(str) {
@@ -1775,6 +1974,145 @@ function searchClients() {
 
 
 /* ================= بدء التشغيل ================= */
+/* ================= اقتراح الأسماء من العملاء وجهات الاتصال ================= */
+const pickedPhones = {};
+let deviceContacts = null;
+let contactsAsked = false;
+
+function cleanPhone(p) {
+    p = toEnDigits(p).replace(/[^\d+]/g, '');
+    if (p.startsWith('+20')) p = '0' + p.slice(3);
+    else if (p.startsWith('0020')) p = '0' + p.slice(4);
+    else if (p.startsWith('20') && p.length === 12) p = '0' + p.slice(2);
+    return p;
+}
+const hasNativeContacts = () => !!(window.AndroidApp && AndroidApp.getContacts);
+
+function loadDeviceContacts() {
+    if (!hasNativeContacts()) return [];
+    if (deviceContacts) return deviceContacts;
+    let list = [];
+    try { list = JSON.parse(AndroidApp.getContacts() || '[]'); } catch (e) { list = []; }
+    if (!list.length) {
+        if (!contactsAsked && AndroidApp.requestContactsPermission) { contactsAsked = true; AndroidApp.requestContactsPermission(); }
+        return [];
+    }
+    const seen = new Set();
+    deviceContacts = list.map(c => ({ name: String(c.name || '').trim(), phone: cleanPhone(c.phone) }))
+        .filter(c => c.name && c.phone && !seen.has(c.name + c.phone) && seen.add(c.name + c.phone))
+        .map(c => ({ ...c, key: normAr(c.name), pkey: c.phone.replace(/\D/g, '') }));
+    return deviceContacts;
+}
+window.onContactsPermission = function (granted) {
+    deviceContacts = null;
+    if (granted) { loadDeviceContacts(); const a = document.activeElement; if (a && a.dataset && a.dataset.ac) showSuggestions(a); }
+};
+
+function contactPhoneFor(name) {
+    if (!name) return '';
+    if (pickedPhones[name]) return pickedPhones[name];
+    const k = normAr(name);
+    const c = loadDeviceContacts().find(x => x.key === k);
+    return c ? c.phone : '';
+}
+
+function suggestionsFor(q) {
+    const k = normAr(q), digits = toEnDigits(q).replace(/\D/g, '');
+    if (!k) return [];
+    const match = (name, phone) => normAr(name).includes(k) || (digits.length >= 3 && String(phone || '').replace(/\D/g, '').includes(digits));
+    const rank = name => (normAr(name).startsWith(k) ? 0 : 1);
+    const clients = allClientNames().filter(n => match(n, db.clients[n]))
+        .sort((a, b) => rank(a) - rank(b)).slice(0, 6)
+        .map(n => ({ name: n, phone: db.clients[n] || '', client: true }));
+    const known = new Set(clients.map(c => normAr(c.name)));
+    const contacts = loadDeviceContacts().filter(c => !known.has(c.key) && (c.key.includes(k) || (digits.length >= 3 && c.pkey.includes(digits))))
+        .sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 12)
+        .map(c => ({ name: c.name, phone: c.phone, client: false }));
+    return [...clients, ...contacts];
+}
+
+function chooseName(input, name, phone) {
+    input.value = name;
+    if (phone) pickedPhones[name] = phone;
+    const pid = input.dataset.phone;
+    if (pid && phone) document.getElementById(pid).value = phone;
+    if (input.id === 'waClient') { const n = document.getElementById('waPhoneNote'); if (n) n.style.display = 'none'; }
+    hideSuggestions(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function showSuggestions(input) {
+    const box = input.parentElement.querySelector('.ac-list');
+    const list = suggestionsFor(input.value);
+    if (!list.length) { box.style.display = 'none'; return; }
+    box.innerHTML = list.map((c, i) => `<div class="ac-item" data-i="${i}">
+        <div><div class="ac-name">${esc(c.name)}</div>${c.phone ? `<div class="ac-phone">${esc(c.phone)}</div>` : ''}</div>
+        <span class="ac-tag ${c.client ? 'client' : ''}">${c.client ? 'عميل' : '📱 جهات الاتصال'}</span></div>`).join('');
+    box.querySelectorAll('.ac-item').forEach(el => {
+        const c = list[Number(el.dataset.i)];
+        el.addEventListener('mousedown', e => e.preventDefault());
+        el.addEventListener('click', () => chooseName(input, c.name, c.phone));
+    });
+    box.style.display = 'block';
+}
+function hideSuggestions(input) {
+    const box = input.parentElement.querySelector('.ac-list');
+    if (box) box.style.display = 'none';
+}
+
+async function pickContactFor(inputId) {
+    if (window.AndroidApp && AndroidApp.pickContact) { AndroidApp.pickContact(inputId); return; }
+    if (navigator.contacts && navigator.contacts.select) {
+        try {
+            const res = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+            if (res && res[0]) window.onContactPicked(inputId, (res[0].name || [])[0] || '', (res[0].tel || [])[0] || '');
+        } catch (e) { }
+        return;
+    }
+    alert('الموبايل ده مش بيسمح للبرنامج يفتح جهات الاتصال. اكتب الاسم بإيدك.');
+}
+window.onContactPicked = function (inputId, name, phone) {
+    const input = document.getElementById(inputId);
+    if (input && name) chooseName(input, name.trim(), cleanPhone(phone));
+};
+
+function setupNameInputs() {
+    const canPick = !!((window.AndroidApp && AndroidApp.pickContact) || (navigator.contacts && navigator.contacts.select));
+    ['inClient', 'newClientName', 'cashClient', 'walletClient', 'recName', 'waClient'].forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || input.dataset.ac) return;
+        input.dataset.ac = '1';
+        input.setAttribute('autocomplete', 'off');
+        input.removeAttribute('list');
+        const wrap = document.createElement('div');
+        wrap.className = 'ac-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        const box = document.createElement('div');
+        box.className = 'ac-list';
+        wrap.appendChild(box);
+        const label = wrap.parentElement.querySelector('label');
+        if (canPick && label) {
+            const row = document.createElement('div');
+            row.className = 'label-row';
+            label.parentNode.insertBefore(row, label);
+            row.appendChild(label);
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'contact-btn'; btn.innerText = '📇 جهات الاتصال';
+            btn.onclick = () => pickContactFor(id);
+            row.appendChild(btn);
+        }
+        input.addEventListener('focus', () => { loadDeviceContacts(); if (input.value) showSuggestions(input); });
+        input.addEventListener('input', () => {
+            showSuggestions(input);
+            const pid = input.dataset.phone, n = input.value.trim();
+            if (pid && db.clients[n]) document.getElementById(pid).value = db.clients[n];
+        });
+        input.addEventListener('blur', () => setTimeout(() => hideSuggestions(input), 150));
+    });
+}
+setupNameInputs();
+
 /* ================= التثبيت كتطبيق والعمل من غير نت ================= */
 let deferredInstall = null;
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
