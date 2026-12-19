@@ -11,6 +11,11 @@ import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.content.ComponentName;
+import android.content.SharedPreferences;
+import java.lang.ref.WeakReference;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.ContactsContract;
@@ -67,6 +72,37 @@ public class MainActivity extends Activity {
     private DriveTask pendingDrive = null;
 
     private interface DriveTask { void run(String token) throws Exception; }
+
+    private static volatile WeakReference<MainActivity> current = new WeakReference<>(null);
+
+    // الخدمة بتنادي دي لما رسالة جديدة توصل من الجروب
+    static void notifyWa() {
+        MainActivity a = current.get();
+        if (a != null) a.pullWa();
+    }
+
+    void pullWa() {
+        runOnUiThread(() -> { if (web != null && pageReady) web.evaluateJavascript("window.waAutoPull && window.waAutoPull()", null); });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        current = new WeakReference<>(this);
+        pullWa();
+        if (web != null && pageReady) web.evaluateJavascript("window.waAutoRefresh && window.waAutoRefresh()", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current.get() == this) current = new WeakReference<>(null);
+        super.onDestroy();
+    }
+
+    private boolean listenerEnabled() {
+        String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return flat != null && flat.contains(new ComponentName(this, WaListener.class).flattenToString());
+    }
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String contactTarget = "";
@@ -100,6 +136,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pageReady = true;
                 deliverShared();
+                pullWa();
             }
         });
 
@@ -382,6 +419,51 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        // ======== رسايل الجروب أوتوماتيك ========
+        @JavascriptInterface
+        public String waAutoGetQueue() { return WaListener.takeQueue(MainActivity.this); }
+
+        @JavascriptInterface
+        public void waAutoSetConfig(final boolean enabled, final String group) {
+            getSharedPreferences(WaListener.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("enabled", enabled).putString("group", group == null ? "" : group.trim()).apply();
+        }
+
+        @JavascriptInterface
+        public String waAutoStatus() {
+            try {
+                SharedPreferences p = getSharedPreferences(WaListener.PREFS, MODE_PRIVATE);
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                JSONObject o = new JSONObject();
+                o.put("listener", listenerEnabled());
+                o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
+                o.put("last", p.getLong("last", 0));
+                o.put("groups", new JSONArray(p.getString("groups", "[]")));
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void openNotificationAccess() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "افتح الإعدادات ← الإشعارات ← الوصول للإشعارات", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openBatterySettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    i.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) { }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void driveConnect() {
             withDrive(true, "error", token -> {
