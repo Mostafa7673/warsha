@@ -1,0 +1,30 @@
+INFO         |   androidboot.vbmeta.digest=b486c947d336ef3fcf9dd40bb66aa55c11e4f3a512918e5df104b5d805430ffd
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6848
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7fa98dc01000 as it is in the protected range from 0x7fa88dc00000 to 0x7fa98de00000
+pc_memory_init: above 4g size: 40000000
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2526/jwks/793310e5-4e8e-43b0-abf3-6d363fd32109/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2526/jwks/793310e5-4e8e-43b0-abf3-6d363fd32109 for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2526.ini
+INFO         | Activated packet streamer for uwb emulation
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Setting display: 0 configuration to: 1080x2280, dpi: 440x440 
+INFO         | setDisplayActiveConfig: id:0, 1080x2280
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 32334 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Created VkInstance:0x5610b7047800 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x5610b7047800 for application:'' engine:''.
+INFO         | Created VkInstance:0x5610b7049000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x5610b7049000 for application:'' engine:''.
+INFO         | Created VkInstance:0x5610d1198800 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x5610d1198800 for application:'' engine:''.

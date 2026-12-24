@@ -1,0 +1,35 @@
+android 17 webview Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 145.0.7632.218)
+dlg تم تسجيل الاستلام في رصيد الورشة ✅
+dlg تم اعتماد الفاتورة #1 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+PASS old version data created 
+PASS update installs over old 
+PASS old data identical after update {"deliveries":1,"debts":1,"clients":1,"stock":1}
+PASS new version running 
+PASS parts added 
+PASS keyboard typing in labor field 
+PASS invoice total 1,040 1,040
+dlg تم اعتماد الفاتورة #2 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+after whatsapp tap: mCurrentFocus=Window{7e6f93 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+PASS whatsapp link opens outside app ERR Command failed: adb shell dumpsys activity activities | grep -m3 -i "wa.me"
+PASS stock deducted [9.5,18,4]
+dlg تم حفظ الزيارة #3 ✅&#10;&#10;تبعتها للعميل على الواتساب دلوقتي؟
+PASS visit saved, 500 remaining 
+dlg تم حفظ عرض السعر #1 ✅&#10;&#10;تبعته للزبون على الواتساب دلوقتي؟
+PASS quote saved, no money or stock touched {"no":1,"ref":"","client":"النسر","phone":"01000000001","items":[{"desc":"لوحة تحكم 10 حصان","qty":2,"price":4250},{"desc":"بلي 6205","qty":1,"price":90,"partId":"my1xjnculyk03"}],"discount":90,"total":8500,"days":7,"show":true,"showDisc":true,"notes":"التسليم خلال 3 أيام من العربون","id":"my1xkcnsc07w7","ts":1798139052568,"date":"٢٤‏/١٢‏/٢٠٢٦"}
+PASS quote opens as invoice 
+motors dlg النسر ليه في الورشة: 3 ماتور مياه.&#10;&#10;الفاتورة دي فيها تسليم مواتير من دول؟&#10;(موافق = تتخصم من الورشة، إلغاء = تفضل زي ما هي)
+dlg تم اعتماد الفاتورة #4 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+PASS invoice made from quote, motors kept [17,[{"client":"النسر","item":"ماتور مياه","qty":3,"worker":"أبوبكر","id":"my1xj5qd67azn","ts":1798138996933,"date":"٢٤‏/١٢‏/٢٠٢٦"}]]
+PASS show prices toggled on saved invoice 
+PASS print screen opens mCurrentFocus=Window{cb3165d u0 com.android.printspooler/com.android.printspooler.ui.PrintActivity}
+printer: Save as PDF
+pdf ["/sdcard/Download/فاتورة صيانة 2 النسر.pdf"]
+PASS invoice saved as PDF 
+PASS offline restart keeps everything 
+PASS fits screen width 
+back button from inner screen -> mCurrentFocus=Window{f0cb2cd u0 com.mostafa.warsha/com.mostafa.warsha.MainActivity}
+PASS no JS errors []
+PASS no crash 12-24 19:05:10.356   508   508 I adbd    : adbd service requested 'shell,v2,raw:logcat -d | grep -A6 "FATAL EXCEPTION"'
+12-24 19:05:10.521     0     0 I logd    : logdr: UID=2000 GID=2000 PID=5986 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+FAILS 0
