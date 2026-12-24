@@ -57,9 +57,10 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  await ev(`openScreen('outScreen','📤 الشغل الخارج وما تم')`);await tap(btn('#outList','طباعة'));await sleep(9000);const pf=focus();ok(pf.includes('printspooler'),'print screen opens',pf);shot('8-print');
  let D=dump();let ds=D.find(x=>x.text==='Select a printer');if(ds){tapN(ds);await sleep(2000);const o=dump().find(x=>/Save as PDF/i.test(x.text));if(o){tapN(o);await sleep(5000)}D=dump()}let sp=D.find(x=>/Save as PDF/i.test(x.text));log('printer:',sp?sp.text:D.filter(x=>x.text).map(x=>x.text).slice(0,12));
  const pb=D.find(x=>/print_button$/.test(x.rid)||/save to pdf|print/i.test(x.desc)&&/Image|Button/.test(x.cls));if(pb){tapN(pb);await sleep(5000);D=dump();const sv=D.find(x=>/^save$/i.test(x.text));shot('9-save');if(sv){tapN(sv);await sleep(5000)}}
- const pdf=sh('find /sdcard -name "*.pdf"').trim().split('\n').filter(x=>x.endsWith('.pdf'));log('pdf',pdf);if(pdf.length){adb('pull',pdf[0],`${OUT}/print.pdf`)}ok(pdf.length>0,'invoice saved as PDF');
+ const pdf=sh('find /sdcard/ -name "*.pdf"').trim().split('\n').filter(x=>x.endsWith('.pdf'));log('pdf',pdf);if(pdf.length){sh(`cp '${pdf[0]}' /sdcard/p1.bin`);adb('pull','/sdcard/p1.bin',`${OUT}/print.pdf`)}ok(pdf.length>0,'invoice saved as PDF');
  // من غير نت، وقفل وفتح
  sh('svc wifi disable; svc data disable');await sleep(1500);const before=JSON.stringify((await (async()=>{await backToApp();return DB()})()).deliveries);ws.close();await launch();ok(JSON.stringify((await DB()).deliveries)===before,'offline restart keeps everything');shot('10-offline');
  ok(await ev(`document.documentElement.scrollWidth<=innerWidth`),'fits screen width');
+ await ev(`openParts('stock')`);sh('input keyevent 4');await sleep(1500);log('back button from inner screen ->',focus());
  ok(!errors.length,'no JS errors',errors);const cr=sh(`logcat -d | grep -A6 "FATAL EXCEPTION"`).trim();ok(!cr.includes(PK),'no crash',cr.slice(0,500));
 })().catch(e=>{fails++;log('ERROR',e.stack);log(sh('logcat -d | grep -E "FATAL|AndroidRuntime|am_crash" | tail -20'));try{shot('error')}catch{}}).finally(()=>{log('FAILS',String(fails));fs.writeFileSync(`${OUT}/result.txt`,res.join('\n'));process.exit(0)});
