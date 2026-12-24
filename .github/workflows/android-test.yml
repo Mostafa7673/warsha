@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34]
+        api: [37]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,7 +70,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           B=$ANDROID_HOME/cmdline-tools/latest/bin
-          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          $B/sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[5-9][^ ]*;google_apis[^ ]*x86_64" | sort -u | tee imgs.txt
+          IMG=$(grep -E "android-${{ matrix.api }}[.0-9]*;google_apis(_ps16k)?;" imgs.txt | sort -V | head -1); echo "using $IMG"; [ -n "$IMG" ]
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           (yes || true) | $B/sdkmanager --licenses > /dev/null || true
           $B/sdkmanager emulator platform-tools "$IMG" > /dev/null
@@ -96,7 +97,7 @@ jobs:
       - name: Save results
         if: always()
         run: |
-          mkdir -p r && (cp -r out/. r/ || true); tail -30 emu.log > r/emu.txt
+          mkdir -p r && (cp -r out/. r/ || true); tail -30 emu.log > r/emu.txt; cp imgs.txt r/
           cd r && git init -q && git checkout -q -b x && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -qm results
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:android-test-result-${{ matrix.api }}
