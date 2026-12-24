@@ -2,6 +2,7 @@ name: Android test
 on:
   push:
     branches: [android-test]
+    paths: ['ci/**', 'src/**']
 permissions:
   contents: write
 jobs:
@@ -53,20 +54,6 @@ jobs:
           name: apks
           path: "*.apk"
           retention-days: 1
-  arm:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-      - name: Voice on ARM
-        run: |
-          uname -m; lscpu | grep "Model name"; sudo apt-get install -y -q ffmpeg > /dev/null
-          curl -fsS -o ort.jar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.24.3/onnxruntime-1.24.3.jar
-          git clone -q --depth 1 -b voice-1 https://github.com/${{ github.repository }} v
-          mkdir model; cat v/encoder.onnx.* > model/encoder.onnx; cat v/decoder.onnx.* > model/decoder.onnx; cp v/tokens.txt model/
-          for i in 1 2 3 4; do ffmpeg -v error -y -i voice/w$i.ogg -ac 1 -ar 48000 -f s16le w$i.pcm; done
-          javac -encoding UTF-8 -cp ort.jar -d o src/android/VoiceCore.java arm/*.java
-          J="java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp o:ort.jar com.mostafa.warsha"
-          $J.V; $J.T w1.pcm w2.pcm w3.pcm w4.pcm; echo "== two cores"; taskset -c 0,1 $J.T w1.pcm w4.pcm
   test:
     needs: build
     runs-on: ubuntu-latest
