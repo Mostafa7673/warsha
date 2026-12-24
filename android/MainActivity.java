@@ -19,6 +19,7 @@ import java.lang.ref.WeakReference;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.ContactsContract;
+import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
@@ -61,6 +62,7 @@ import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
+    private static final int PICK_VOICE_FOLDER = 77;
     private static final int PICK_CONTACT = 2;
     private static final int PERM_CONTACTS = 3;
     private static final int DRIVE_AUTH = 4;
@@ -81,6 +83,11 @@ public class MainActivity extends Activity {
         if (a != null) a.pullWa();
     }
 
+    static void voiceEvent(String json) {
+        MainActivity a = current.get();
+        if (a != null) a.runOnUiThread(() -> { if (a.web != null && a.pageReady) a.web.evaluateJavascript("window.onVoiceEvent && window.onVoiceEvent(" + json + ")", null); });
+    }
+
     void pullWa() {
         runOnUiThread(() -> { if (web != null && pageReady) web.evaluateJavascript("window.waAutoPull && window.waAutoPull()", null); });
     }
@@ -91,6 +98,7 @@ public class MainActivity extends Activity {
         current = new WeakReference<>(this);
         if (listenerEnabled() && !WaListener.connected) WaListener.rebind(this);
         pullWa();
+        VoiceBox.pending(getApplicationContext());
         if (web != null && pageReady) web.evaluateJavascript("window.waAutoRefresh && window.waAutoRefresh()", null);
     }
 
@@ -108,6 +116,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String contactTarget = "";
     private String pendingShared = null;
+    private String pendingVoice = null;
     private boolean pageReady = false;
 
     @Override
@@ -207,12 +216,23 @@ public class MainActivity extends Activity {
 
     private void readShared(Intent intent) {
         if (intent != null && Intent.ACTION_SEND.equals(intent.getAction())) {
+            Uri voice = String.valueOf(intent.getType()).startsWith("audio/") ? (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+            if (voice != null) {
+                String kept = VoiceBox.keep(this, voice);
+                if (kept.isEmpty()) Toast.makeText(this, "الفويس ده مش راضي يتفتح", Toast.LENGTH_LONG).show();
+                else pendingVoice = kept;
+                return;
+            }
             String t = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (t != null && !t.trim().isEmpty()) pendingShared = t;
         }
     }
 
     private void deliverShared() {
+        if (pageReady && pendingVoice != null) {
+            web.evaluateJavascript("window.receiveSharedVoice && window.receiveSharedVoice(" + JSONObject.quote(pendingVoice) + ")", null);
+            pendingVoice = null;
+        }
         if (!pageReady || pendingShared == null) return;
         String t = pendingShared;
         pendingShared = null;
@@ -247,6 +267,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_VOICE_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                io.execute(() -> {
+                    try { voiceEvent(VoiceBox.setFolder(this, tree)); }
+                    catch (Exception e) { voiceEvent("{\"type\":\"folder\",\"ok\":false}"); }
+                });
+            }
+            return;
+        }
         if (requestCode == PICK_FILE && fileCallback != null) {
             Uri[] res = null;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
@@ -447,6 +477,36 @@ public class MainActivity extends Activity {
                 o.put("groups", new JSONArray(p.getString("groups", "[]")));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
+        }
+
+        // ======== الفويس ========
+        @JavascriptInterface
+        public String voiceStatus() { return VoiceBox.status(MainActivity.this); }
+
+        @JavascriptInterface
+        public void voiceDownload() { VoiceBox.download(MainActivity.this); }
+
+        @JavascriptInterface
+        public void voiceSetAuto(final boolean on) { VoiceBox.prefs(MainActivity.this).edit().putBoolean("auto", on).apply(); }
+
+        @JavascriptInterface
+        public String voiceList() { return VoiceBox.list(MainActivity.this); }
+
+        @JavascriptInterface
+        public void voiceRead(final String uri) { VoiceBox.read(MainActivity.this, uri); }
+
+        @JavascriptInterface
+        public void voicePlay(final String uri) { runOnUiThread(() -> VoiceBox.play(MainActivity.this, uri)); }
+
+        @JavascriptInterface
+        public void voicePickFolder() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, VoiceBox.startFolder(MainActivity.this));
+                try { startActivityForResult(i, PICK_VOICE_FOLDER); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "الموبايل ده مش بيدعم اختيار الفولدر", Toast.LENGTH_LONG).show(); }
+            });
         }
 
         @JavascriptInterface

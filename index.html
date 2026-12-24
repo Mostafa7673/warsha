@@ -726,6 +726,7 @@
 <div id="waScreen" class="screen">
     <div class="card" id="waAutoHint" style="display:none"></div>
     <div class="card" id="waInboxBox" style="display:none"></div>
+    <div class="card" id="voiceBox" style="display:none"></div>
     <div class="card">
         <h3>1. الصق رسالة جروب فريق العمل</h3>
         <button class="btn btn-whatsapp" onclick="pasteWaMessage()">📋 لصق الرسالة من الواتساب وتحليلها</button>
@@ -1641,6 +1642,73 @@ const toEnDigits = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦
 const normAr = s => toEnDigits(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').toLowerCase().trim();
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/* الأرقام المنطوقة: «خمسة ماتور» → «5 ماتور»، «ألف وخمسمية» → 1500، «تلات تلاف ونص» → 3500 */
+const NUM_WORDS = (() => {
+    const m = {};
+    const add = (v, words) => words.split(' ').forEach(w => { m[w] = v; });
+    add(1, 'واحد واحده'); add(2, 'اتنين اثنين اثنان التنين تنين'); add(3, 'تلاته ثلاثه تلات ثلاث تلت'); add(4, 'اربعه اربع ربع');
+    add(5, 'خمسه خمس'); add(6, 'سته ست'); add(7, 'سبعه سبع'); add(8, 'تمانيه ثمانيه تمنيه تمن تمان ثماني ثمان'); add(9, 'تسعه تسع'); add(10, 'عشره عشر');
+    add(11, 'حداشر احداشر'); add(12, 'اتناشر اطناشر اثناعشر'); add(13, 'تلتاشر تلاتاشر'); add(14, 'اربعتاشر'); add(15, 'خمستاشر'); add(16, 'ستاشر'); add(17, 'سبعتاشر'); add(18, 'تمنتاشر تمانتاشر'); add(19, 'تسعتاشر');
+    add(20, 'عشرين عشرون'); add(30, 'تلاتين ثلاثين ثلاثون'); add(40, 'اربعين اربعون'); add(50, 'خمسين خمسون'); add(60, 'ستين ستون'); add(70, 'سبعين سبعون'); add(80, 'تمانين ثمانين ثمانون'); add(90, 'تسعين تسعون');
+    add(100, 'ميه مئه مائه ميت'); add(200, 'ميتين مئتين مائتين');
+    [['تلت تلات ثلاث', 3], ['ربع اربع', 4], ['خمس', 5], ['ست', 6], ['سبع', 7], ['تمن تمان ثمان ثماني', 8], ['تسع', 9]]
+        .forEach(([ps, n]) => ps.split(' ').forEach(x => ['ميه', 'مئه', 'مائه', 'ميت'].forEach(h => { m[x + h] = n * 100; })));
+    add(1000, 'الف'); add(2000, 'الفين الفان');
+    return m;
+})();
+const NUM_MOTOR = /^(?:ال)?(?:ماتور|موتور|مواتير|ماتورات|طلمبه|طلمبات|غطاس|غطاسات)$/;
+
+function spokenNumbers(raw) {
+    // «الف» بعد ماتور = «لف» (بتتسمع كده)
+    const text = String(raw || '').replace(/(ماتور|موتور|مواتير)\s+[اأ]لف(?=\s)/g, '$1 لف');
+    const parts = text.split(/(\s+|[،,.؟!:]+)/);
+    const words = [];
+    parts.forEach((p, i) => { if (p && !/^(\s+|[،,.؟!:]+)$/.test(p)) words.push(i); });
+    const norm = w => normAr(w);
+    // بيرجّع {v, pre} لو الكلمة رقم، ومعاها حرف قبلها (و / ب)
+    const read = w => {
+        const n = norm(w);
+        if (n in NUM_WORDS) return { v: NUM_WORDS[n], pre: '' };
+        const m = n.match(/^(وب|و|بـ|ب|ل)(.+)$/);
+        if (m && m[2] in NUM_WORDS) return { v: NUM_WORDS[m[2]], pre: m[1] };
+        return null;
+    };
+    for (let k = 0; k < words.length; k++) {
+        const first = read(parts[words[k]]);
+        if (!first) continue;
+        const prev = k ? norm(parts[words[k - 1]]) : '', next = k + 1 < words.length ? norm(parts[words[k + 1]]) : '';
+        const w0 = norm(parts[words[k]]);
+        // «ماتور ميه» = ماتور مياه
+        if (w0 === 'ميه' && NUM_MOTOR.test(prev)) { parts[words[k]] = 'مياه'; continue; }
+        let total = 0, cur = first.v, last = first.v, j = k + 1;
+        if (first.v >= 1000) { total = first.v; cur = 0; }
+        for (; j < words.length; j++) {
+            // علامة ترقيم بينهم = رقم جديد
+            if (/[،,.؟!:]/.test(parts.slice(words[j - 1] + 1, words[j]).join(''))) break;
+            const n = norm(parts[words[j]]);
+            if (/^(?:تلاف|الاف|الف)$/.test(n) && cur > 0 && cur < 1000 && total === 0) { total = cur * 1000; cur = 0; last = 1000; continue; }
+            if (/^(?:ميه|مئه|مائه|ميت)$/.test(n) && cur >= 3 && cur <= 9) { cur *= 100; last = 100; continue; }
+            if (n === 'عشر' && cur >= 1 && cur <= 9 && last < 10) { cur += 10; last = 10; continue; }
+            if (n === 'ونص' || n === 'ونصف') { if (total && !cur) total += 500; else cur += 0.5; j++; break; }
+            if (n === 'وربع' && !total) { cur += 0.25; j++; break; }
+            const r = read(parts[words[j]]);
+            if (!r || r.pre !== 'و') break;
+            const unitTens = last < 10 && r.v >= 20 && r.v < 100;
+            if (r.v >= 1000 || !(r.v < last || unitTens) || (last >= 10 && last < 100)) break;
+            cur += r.v; last = unitTens ? 10 : r.v;
+        }
+        const single = j === k + 1;
+        // كلمات ليها معنى تاني لو لوحدها
+        if (single && ['واحد', 'واحده', 'ست', 'ربع', 'تلت', 'عشر', 'تنين'].includes(w0) && !NUM_MOTOR.test(next)) continue;
+        const pre = first.pre ? first.pre.replace('بـ', 'ب') + ' ' : '';
+        const lead = pre.startsWith('و') && pre.length > 2 ? 'و ' + pre.slice(1) : pre;
+        parts[words[k]] = lead + (total + cur);
+        for (let x = words[k] + 1; x <= words[j - 1]; x++) parts[x] = '';
+        k = j - 1;
+    }
+    return parts.join('');
+}
+
 const W_IN = ['دخول', 'دخل', 'داخل', 'استلام', 'استلمت', 'استلمنا', 'جاب', 'جابلنا', 'جابلي', 'جه', 'جاله', 'جالنا', 'وصل', 'وصلنا', 'وصلت', 'نزل', 'نزلنا', 'بعت', 'بعتلنا'];
 const W_OUT = ['خروج', 'خرج', 'خارج', 'تسليم', 'سلمت', 'سلمنا', 'سلم', 'اتسلم', 'اتسلمو', 'اتسلموا', 'لف', 'صيانه', 'صيانة', 'تركيب', 'تصليح', 'خد', 'اخد', 'أخد'];
 const W_CASH = ['تحصيل', 'حصلت', 'حصلنا', 'قبض', 'قبضت', 'قبضنا', 'فلوس', 'دفع', 'دفعلي', 'دفعلنا', 'نقدي', 'نقدا', 'كاش'];
@@ -1706,7 +1774,7 @@ function cleanItemName(d) {
 // «5 ماتور مياه و 2 ماتور تسميد 4 حصان» → [{item, qty}]
 function extractItems(text) {
     const t = text.replace(/\n+/g, ' + ').replace(/\s+/g, ' ').trim();
-    const segs = t.split(/\s*(?:\+|،|,|\s+و\s*(?=\d)|\s+(?=\d+\s*(?:ماتور|موتور|مواتير|طلمبه|طلمبة|طلمبات)))\s*/).map(x => x.trim()).filter(Boolean);
+    const segs = t.split(/\s*(?:\+|،|,|\s+و\s*(?=\d|ماتور|موتور|طلمب|غطاس)|\s+(?=\d+\s*(?:ماتور|موتور|مواتير|طلمبه|طلمبة|طلمبات)))\s*/).map(x => x.trim()).filter(Boolean);
     const items = [];
     segs.forEach(seg => {
         seg = seg.replace(/^و\s*/, '');
@@ -1723,7 +1791,7 @@ function extractItems(text) {
 }
 
 function parseOne(body) {
-    body = toEnDigits(body).replace(/[\u200e\u200f\u202a-\u202e]/g, '');
+    body = spokenNumbers(toEnDigits(body).replace(/[\u200e\u200f\u202a-\u202e]/g, ''));
     const flat = body.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
     const iIn = wordIndex(flat, W_IN), iOut = wordIndex(flat, W_OUT), iCash = wordIndex(flat, W_CASH);
     let type = 'in';
@@ -1751,11 +1819,11 @@ function parseOne(body) {
             if (nums.length >= 2) { r.qty = nums[0]; r.amount = nums[nums.length - 1]; }
             else if (nums.length === 1) r.amount = nums[0];
         }
-        r.details = rest.replace(/\s+/g, ' ').trim() || 'شغل';
+        r.details = rest.replace(/\s+/g, ' ').replace(/^[\s.،,]+|[\s.،,]+$/g, '') || 'شغل';
     } else {
         const nums = (rest.match(/\d+/g) || []).map(Number);
         r.amount = nums.length ? Math.max(...nums) : 0;
-        r.details = stripWords(rest.replace(/\d+/g, ' '), [...W_CASH, ...W_FILL, 'جنيه', 'ج']).replace(/\s+/g, ' ').trim();
+        r.details = stripWords(rest.replace(/\d+/g, ' '), [...W_CASH, ...W_FILL, 'جنيه', 'ج']).replace(/\s+/g, ' ').replace(/^[\s.،,]+|[\s.،,]+$/g, '');
     }
     return r;
 }
@@ -2805,7 +2873,7 @@ function refreshAll() {
     if (s === 'clientScreen') renderClientDetail();
     if (s === 'searchScreen') searchClients();
     if (s === 'workerScreen') renderWorker();
-    if (s === 'waScreen') { renderWaInbox(); renderWaAutoHint(); }
+    if (s === 'waScreen') { renderWaInbox(); renderWaAutoHint(); renderVoiceBox(); }
     if (s === 'settingsScreen') {
         renderDriveBox();
         renderWaAutoBox();
@@ -3185,14 +3253,14 @@ const waAutoCfg = () => (db.meta.waAuto = db.meta.waAuto || { enabled: false, gr
 // رسالة واضحة إنها حركة؟ (فيها رقم + كلمة حركة أو ماتور) — دي بس اللي تتسجل لوحدها
 const W_MOTOR = /ماتور|موتور|مواتير|طلمب/;
 function isWaTransaction(text) {
-    const t = toEnDigits(text);
+    const t = spokenNumbers(toEnDigits(text));
     if (/عليه\s*(?:دين|فلوس|\d)|له\s*(?:دين|فلوس)/.test(t)) return true;
     if (!/\d/.test(t)) return false;
     return W_MOTOR.test(t) || wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0;
 }
 // رسالة ممكن تكون حركة: من غير رقم («جه ماتور من النسر»)، أو فيها اسم عميل ورقم. دي بتتعرض عليه دايماً
 function maybeWaTransaction(text) {
-    const t = toEnDigits(text), known = findKnownClient(text);
+    const t = spokenNumbers(toEnDigits(text)), known = findKnownClient(text);
     if (/\d/.test(t)) return !!known || /جنيه/.test(t);
     return wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0 && (W_MOTOR.test(t) || !!known);
 }
@@ -3232,6 +3300,7 @@ window.waAutoPull = function () {
     db.waAutoLog = db.waAutoLog || [];
     let added = 0, recorded = 0, skipped = 0;
     list.forEach(m => {
+        if (m.voice) { addVoiceToInbox(m); added++; return; }
         const sure = isWaTransaction(m.text);
         if (!sure && !maybeWaTransaction(m.text)) {
             db.waSkipped = [{ id: m.id, sender: m.sender, text: m.text, time: m.time }, ...(db.waSkipped || [])].slice(0, 15);
@@ -3255,6 +3324,7 @@ window.waAutoRefresh = function () { renderWaAutoBox(); };
 function waInboxApprove(id) {
     const it = (db.waInbox || []).find(x => x.id === id);
     if (!it) return;
+    if (!it.rec) return;
     if (!it.rec.client && !confirm('مفيش اسم عميل في الرسالة دي، هتتسجل باسم «عميل عام».\nتكمل؟ (أو دوس «تعديل» وحط الاسم)')) return;
     if (!applyWa(it.rec, false)) return;
     db.waInbox = db.waInbox.filter(x => x.id !== id);
@@ -3301,8 +3371,8 @@ function renderWaInbox() {
     let html = '';
     if (inbox.length) {
         html += `<h3>📥 رسايل مستنية من الجروب (${inbox.length})</h3>`;
-        html += inbox.map(it => `<div class="item-box" style="padding:10px 12px;">
-            <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}</div>
+        html += inbox.map(it => it.voice && !it.text ? unreadVoiceBox(it) : `<div class="item-box" style="padding:10px 12px;">
+            <div class="muted">${it.voice ? '🎤 ' : ''}${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}${it.voice && it.uri ? ' ' + playBtn(it.uri) : ''}</div>
             <div style="margin:4px 0; white-space:pre-wrap">«${esc(it.text)}»</div>
             <div style="font-weight:700">${esc(waRecordSummary(it.rec))}</div>
             <div>العميل: <strong>${esc(it.rec.client || '— مش واضح —')}</strong> · الفني: ${esc(it.rec.worker)}${it.rec.phone ? ` · <span style="direction:ltr; display:inline-block">${esc(it.rec.phone)}</span>` : ''}</div>
@@ -3323,7 +3393,7 @@ function renderWaInbox() {
         html += `<details style="margin-top:${inbox.length || log.length ? '14px' : '0'}"><summary class="muted">رسايل اتقرت ومفيهاش شغل (${skipped.length})</summary>`;
         html += skipped.map(it => `<div class="item-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px;">
             <div><div style="white-space:pre-wrap">${esc(it.text)}</div>
-            <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}</div></div>
+            <div class="muted">${it.voice ? '🎤 ' : ''}${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}${it.voice && it.uri ? ' ' + playBtn(it.uri) : ''}</div></div>
             <button class="btn btn-outline btn-small" onclick="waSkippedUse('${esc(it.id)}')">سجّلها</button></div>`).join('') + '</details>';
     }
     box.innerHTML = html;
@@ -3334,6 +3404,147 @@ function updateWaBadge() {
     const n = (db.waInbox || []).length;
     b.style.display = n ? 'inline-block' : 'none';
     b.innerText = n;
+}
+
+/* ================= قراية الفويس ================= */
+const hasVoice = () => !!(window.AndroidApp && AndroidApp.voiceStatus);
+function voiceStatus() {
+    try { return JSON.parse(AndroidApp.voiceStatus() || '{}'); } catch (e) { return {}; }
+}
+let voiceOpen = false;      // قايمة آخر الفويسات مفتوحة؟
+let voicePlaying = '';
+const voiceReading = {};    // uri → رقم الرسالة المستنية (أو '' لو من القايمة)
+const VOICE_ERRORS = {
+    no_model: 'ملف قراية الفويس لسه ما نزلش. نزّله من كارت الفويس تحت.',
+    no_folder: 'البرنامج لسه مش مسموح له بفولدر الفويس. اسمح بيه من كارت الفويس تحت.',
+    no_file: 'ملقيتش الفويس ده على الموبايل. افتحه في الواتساب، وبعدين هاته من «آخر الفويسات».',
+    memory: 'ذاكرة الموبايل ما كفتش. اقفل البرامج التانية وجرّب تاني.',
+    not_audio: 'الملف ده مش صوت.', no_network: 'مفيش نت. لما النت يرجع دوس تاني وهيكمّل من مكان ما وقف.', no_space: 'مفيش مساحة كفاية. محتاج حوالي 400 ميجا فاضية.'
+};
+const voiceError = e => VOICE_ERRORS[e] || (e && e !== 'manual' ? 'حصلت مشكلة وأنا بقرا الفويس. جرّب تاني.' : '');
+
+// الفويس الواحد ممكن يكون فيه كذا حركة: كل جملة ليها عميل وحركة تبقى لوحدها
+function voiceParts(text) {
+    const isMove = t => isWaTransaction(t) || maybeWaTransaction(t);
+    const parts = String(text).split(/[.؟?!\n]+/).map(t => t.trim()).filter(t => t && isMove(t) && parseOne(t).client);
+    return parts.length > 1 ? parts : [String(text).replace(/[.؟?!\n]+/g, ' ').replace(/\s+/g, ' ').trim()];
+}
+const playBtn = uri => `<button class="contact-btn" onclick="AndroidApp.voicePlay(decodeURIComponent('${enc(uri)}'))">${voicePlaying === uri ? '⏹️ وقّف' : '▶️ اسمع'}</button>`;
+
+function addVoiceToInbox(m) {
+    const base = { sender: m.sender, time: m.time, voice: true, uri: m.uri };
+    if (!m.text) { db.waInbox.unshift({ ...base, id: m.id, text: '', error: m.error || '' }); return; }
+    const parts = voiceParts(m.text);
+    parts.forEach((t, i) => {
+        const item = { ...base, id: parts.length > 1 ? `${m.id}-${i}` : m.id, text: t };
+        // الفويس عمره ما بيتسجل لوحده: رقم يتسمع غلط يبوّظ الحساب
+        if (isWaTransaction(t) || maybeWaTransaction(t)) db.waInbox.unshift({ ...item, rec: buildWaRecord(item) });
+        else db.waSkipped = [item, ...(db.waSkipped || [])].slice(0, 15);
+    });
+}
+function unreadVoiceBox(it) {
+    const busy = it.uri in voiceReading;
+    return `<div class="item-box" style="padding:10px 12px;">
+        <div class="muted">🎤 فويس · ${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}</div>
+        ${voiceError(it.error) ? `<div style="margin:4px 0">${esc(voiceError(it.error))}</div>` : ''}
+        <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
+            ${it.uri ? `${playBtn(it.uri)}<button class="btn btn-success btn-small" style="flex:1" ${busy ? 'disabled' : ''} onclick="voiceReadInbox('${esc(it.id)}')">${busy ? 'بيقرا... ⏳' : 'اقرا الفويس 🎤'}</button>` : ''}
+            <button class="btn btn-del btn-small" onclick="waInboxIgnore('${esc(it.id)}')">تجاهل</button>
+        </div></div>`;
+}
+function voiceRead(uri, inboxId) {
+    if (!voiceStatus().model) { alert(VOICE_ERRORS.no_model); return; }
+    voiceReading[uri] = inboxId || '';
+    AndroidApp.voiceRead(uri);
+    renderVoiceBox(); renderWaInbox();
+}
+function voiceReadInbox(id) {
+    const it = (db.waInbox || []).find(x => x.id === id);
+    if (it) voiceRead(it.uri, id);
+}
+window.receiveSharedVoice = function (uri) {
+    openScreen('waScreen', '💬 ربط جروب فريق العمل');
+    db.waInbox = [{ id: Date.now().toString(36), sender: 'مشاركة', time: Date.now(), voice: true, uri, text: '', error: voiceStatus().model ? '' : 'no_model' }, ...(db.waInbox || [])];
+    saveDB(); renderWaInbox();
+    if (voiceStatus().model) voiceRead(uri, db.waInbox[0].id);
+};
+window.onVoiceEvent = function (e) {
+    if (e.type === 'play') {
+        voicePlaying = e.uri || '';
+        if (e.error) alert('الفويس ده مش راضي يشتغل. ممكن يكون اتمسح من الواتساب.');
+    } else if (e.type === 'model' && !e.ok) alert(voiceError(e.error));
+    else if (e.type === 'folder') {
+        if (!e.ok) alert('الفولدر ده ما اتفتحش. جرّب تاني.');
+        else if (!e.found) alert('الفولدر ده مفيهوش فويسات. لازم تختار فولدر WhatsApp Voice Notes.');
+        else voiceOpen = true;
+    } else if (e.type === 'text') {
+        const id = voiceReading[e.uri];
+        delete voiceReading[e.uri];
+        const it = id && (db.waInbox || []).find(x => x.id === id);
+        if (!e.ok || !e.text) {
+            const msg = e.ok ? 'الفويس ده مفيهوش كلام واضح.' : voiceError(e.error);
+            if (it && !e.ok) { it.error = e.error; saveDB(); }
+            alert(msg);
+        } else if (it) {
+            db.waInbox = db.waInbox.filter(x => x.id !== id);
+            addVoiceToInbox({ ...it, text: e.text });
+            saveDB();
+        } else if (id === '') {
+            const parts = voiceParts(e.text);
+            document.getElementById('waInput').value = parts[0];
+            waQueue = parts.slice(1).map(body => ({ sender: '', body }));
+            showWaParsed({ sender: '', body: parts[0] });
+            document.getElementById('waPreview').scrollIntoView({ behavior: 'smooth' });
+        }
+        renderWaInbox();
+    }
+    if (e.type === 'play') renderWaInbox();
+    renderVoiceBox();
+};
+function voiceDownload() {
+    if (!confirm('هينزل ملف قراية الفويس مرة واحدة، حجمه حوالي 300 ميجا. الأحسن تكون على واي فاي.\nتنزّله دلوقتي؟')) return;
+    AndroidApp.voiceDownload();
+    setTimeout(renderVoiceBox, 300);
+}
+function voicePickFolder() {
+    alert('هيتفتح فولدر فويسات الواتساب.\nدوس «استخدام هذا المجلد» تحت، وبعدين «سماح».');
+    AndroidApp.voicePickFolder();
+}
+function renderVoiceBox() {
+    const box = document.getElementById('voiceBox');
+    if (!box) return;
+    if (!hasVoice()) { box.style.display = 'none'; return; }
+    const st = voiceStatus();
+    box.style.display = 'block';
+    let html = '<h3>🎤 قراية الفويس</h3>';
+    if (!st.supported) {
+        box.innerHTML = html + '<div class="muted">الموبايل ده ذاكرته قليلة على قراية الفويس. محتاج موبايل 3 جيجا رام أو أكتر.</div>';
+        return;
+    }
+    if (!st.model) {
+        html += st.downloading
+            ? `<div>بينزّل ملف القراية... <strong>${Number(st.percent) || 0}%</strong></div><div style="height:8px; background:#e2e8f0; border-radius:4px; margin:8px 0; overflow:hidden"><div style="height:100%; width:${Number(st.percent) || 0}%; background:#16a34a"></div></div><div class="muted">سيب البرنامج مفتوح لحد ما يخلص. لو النت قطع هيكمّل من مكان ما وقف.</div>`
+            : `<div class="muted" style="line-height:1.6; margin-bottom:8px">البرنامج بيسمع الفويس ويحوّله لكلام ويحلّله. بيشتغل على الموبايل نفسه من غير نت، والفويس مابيطلعش بره الموبايل. محتاج ملف ينزل مرة واحدة (300 ميجا).</div>
+            <button class="btn btn-primary" onclick="voiceDownload()">⬇️ نزّل ملف قراية الفويس</button>`;
+    }
+    if (!st.folder) {
+        html += `<div class="muted" style="line-height:1.6; margin:8px 0">عشان البرنامج يلاقي فويسات الواتساب لوحده، اسمح له بفولدر الفويس بس.</div>
+            <button class="btn btn-outline" onclick="voicePickFolder()">📂 اسمح بفولدر الفويس</button>`;
+    } else if (st.model) {
+        html += `<button class="btn btn-whatsapp" onclick="voiceOpen = !voiceOpen; renderVoiceBox()">🎤 ${voiceOpen ? 'اقفل القايمة' : 'هات آخر الفويسات'}</button>`;
+        if (voiceOpen) {
+            let list = [];
+            try { list = JSON.parse(AndroidApp.voiceList() || '[]'); } catch (e) { }
+            html += list.length ? list.map(v => `<div class="item-box" style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:8px 12px;">
+                <div><div>${esc(fmtDateTime(v.time))}</div><div class="muted">حوالي ${Math.max(1, Math.round(v.size / 2480))} ثانية</div></div>
+                <div style="display:flex; gap:6px; align-items:center">${playBtn(v.uri)}<button class="btn btn-success btn-small" ${v.uri in voiceReading ? 'disabled' : ''} onclick="voiceRead(decodeURIComponent('${enc(v.uri)}'))">${v.uri in voiceReading ? '⏳' : 'اقراه'}</button></div></div>`).join('')
+                : '<div class="empty">مفيش فويسات في الفولدر</div>';
+        }
+        html += `<label style="display:flex; gap:8px; align-items:center; margin-top:10px"><input type="checkbox" style="width:auto" ${st.auto ? 'checked' : ''} onchange="AndroidApp.voiceSetAuto(this.checked); renderVoiceBox()"> اقرا فويسات الجروب أوتوماتيك أول ما توصل</label>`;
+        if (st.auto && !waAutoOk()) html += '<div class="wa-note" style="margin-top:6px">الأوتوماتيك محتاج «رسايل الجروب أوتوماتيك» تكون شغالة من الإعدادات.</div>';
+    }
+    html += '<div class="muted" style="line-height:1.6; margin-top:8px">أو من الواتساب نفسه: اضغط على الفويس ضغطة طويلة، ودوس مشاركة، واختار «سجّل في الورشة». الفويس دايماً بيتعرض عليك تعتمده قبل ما يتسجل.</div>';
+    box.innerHTML = html;
 }
 
 /* ---- كارت الإعدادات ---- */
