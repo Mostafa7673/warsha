@@ -170,20 +170,45 @@
         .kind { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; font-weight: 800; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
 
         #printDoc { display: none; }
-        .pd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-        .pd-head h2 { margin: 0 0 6px; font-size: 38pt; line-height: 1.1; font-weight: 900; }
-        .pd-head p { margin: 0; font-size: 11.5pt; font-weight: 700; line-height: 1.6; }
-        .pd-kind { border: 2px solid #0f172a; border-radius: 12px; padding: 8px 18px; text-align: center; font-size: 15pt; font-weight: 800; white-space: nowrap; }
-        .pd-kind small { display: block; font-size: 11pt; }
-        .pd-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12.5pt; }
-        .pd-table th, .pd-table td { border: 1.5px solid #0f172a; padding: 7px 10px; text-align: right; }
+        /* ورق العميل: فاتورة وعرض سعر وكشف حساب بنفس الشكل */
+        #printDoc { --pd: #1148a8; --pd-soft: #eaf1fc; color: #0f172a; font-size: 12pt; line-height: 1.6; }
+        .pd-page { display: flex; flex-direction: column; min-height: 250mm; }
+        .pd-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .pd-brand { display: flex; align-items: center; gap: 12px; }
+        .pd-brand svg { width: 62px; height: 62px; flex: none; }
+        .pd-brand h2 { margin: 0; font-size: 32pt; line-height: 1.15; font-weight: 900; color: var(--pd); white-space: nowrap; }
+        .pd-kind { display: flex; align-items: center; gap: 14px; }
+        .pd-kind svg { width: 78px; height: 78px; flex: none; }
+        .pd-kind b { display: block; font-size: 23pt; line-height: 1.25; font-weight: 900; white-space: nowrap; }
+        .pd-kind small { display: block; font-size: 12.5pt; font-weight: 700; color: var(--pd); direction: ltr; text-align: right; }
+        .pd-work { margin: 10px 0 14px; padding: 7px 0; border-top: 2.5px solid var(--pd); border-bottom: 1px solid #cbd5e1; font-size: 11.5pt; font-weight: 700; text-align: center; }
+        .pd-info { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 24px; margin-bottom: 16px; }
+        .pd-info div { border-right: 4px solid var(--pd); padding-right: 10px; }
+        .pd-info span { color: #475569; margin-left: 6px; }
+        .pd-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12.5pt; }
+        .pd-table th { background: var(--pd); color: #fff; padding: 9px 10px; text-align: right; font-weight: 800; }
+        .pd-table td { border-bottom: 1px solid #cbd5e1; padding: 10px; text-align: right; }
         .pd-table tr { break-inside: avoid; }
-        .pd-table .c { text-align: center; width: 1%; white-space: nowrap; }
-        .pd-info { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 12pt; }
-        .pd-box { border: 1px solid #94a3b8; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 12pt; line-height: 1.8; break-inside: avoid; }
-        .pd-box ul { margin: 0; padding-right: 20px; }
+        .pd-table .c { text-align: center; width: 1%; white-space: nowrap; padding-right: 16px; padding-left: 16px; }
+        .pd-end { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; break-inside: avoid; }
+        .pd-notes { flex: 1; min-width: 0; }
+        .pd-notes p { margin: 0 0 8px; border-right: 4px solid var(--pd); padding-right: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+        .pd-sum { width: 47%; flex: none; }
+        .pd-sum .pd-row { padding: 5px 14px; }
         .pd-row { display: flex; justify-content: space-between; gap: 10px; }
-        .pd-total { font-weight: 800; font-size: 14pt; }
+        .pd-total { font-weight: 800; }
+        .pd-row.pd-net { background: var(--pd); color: #fff; font-size: 17pt; font-weight: 900; padding: 9px 14px; border-radius: 6px; margin: 4px 0; }
+        .pd-sign { display: flex; align-items: center; gap: 14px; margin-top: 14px; color: #475569; }
+        .pd-sign svg { width: 104px; height: 104px; flex: none; transform: rotate(-9deg); }
+        .pd-sign div { border-top: 1px dashed #64748b; padding: 4px 18px 0; margin-top: 46px; font-size: 10.5pt; }
+        .pd-box { border: 1px solid #cbd5e1; border-right: 4px solid var(--pd); border-radius: 6px; padding: 9px 14px; margin-bottom: 10px; break-inside: avoid; }
+        .pd-foot { margin-top: auto; padding-top: 22px; break-inside: avoid; }
+        .pd-feats { display: flex; justify-content: space-around; border-top: 1px solid #cbd5e1; padding: 11px 0; font-size: 11pt; font-weight: 700; }
+        .pd-feats span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+        .pd-feats svg { width: 22px; height: 22px; }
+        .pd-addr { background: var(--pd); color: #fff; border-radius: 6px; padding: 8px 14px; display: flex; justify-content: space-between; gap: 14px; font-size: 11pt; font-weight: 700; }
+
+        .quote-row { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; border-radius: 10px; margin-bottom: 8px; }
 
         @page { size: A4; margin: 12mm; }
         @media print {
@@ -246,6 +271,9 @@
         </div>
         <div class="icon-card" onclick="openScreen('visitScreen', '🚗 الزيارات')">
             <div class="icon-emoji">🚗</div><div class="icon-title">الزيارات (شغل برا)</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('quoteScreen', '📋 عروض الأسعار')">
+            <div class="icon-emoji">📋</div><div class="icon-title">عروض الأسعار</div>
         </div>
         <div class="icon-card" onclick="openParts('stock')">
             <div class="icon-emoji">🔩</div><div class="icon-title">مخزن قطع الغيار <span id="partsBadge" style="display:none; background:#dc2626; color:#fff; border-radius:10px; padding:0 7px;"></span></div>
@@ -321,6 +349,7 @@
 <div id="outScreen" class="screen">
     <div class="card">
         <h3>تسليم شغل وتفاصيل الفاتورة</h3>
+        <div class="wa-note" id="outQuoteNote" style="display:none"></div>
         <div class="form-group">
             <label>اختر العميل (لعرض رصيده بالورشة)</label>
             <select id="outClientSelect" onchange="loadClientStock()"></select>
@@ -368,6 +397,30 @@
     </div>
     <div class="list-title">سجل الأعمال المسلمة:</div>
     <div id="outList"></div>
+</div>
+
+<!-- ======================= عروض الأسعار ======================= -->
+<div id="quoteScreen" class="screen">
+    <div class="card" id="quoteForm">
+        <h3 id="quoteFormTitle">عرض سعر جديد</h3>
+        <div class="form-group"><label>العرض لمين</label><input type="text" id="quoteClient" data-phone="quotePhone" autocomplete="off" placeholder="اسم الزبون"></div>
+        <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="quotePhone" placeholder="01000000000"></div>
+        <label>الأصناف المطلوبة:</label>
+        <div id="quoteRows"></div>
+        <button class="btn btn-outline btn-small" onclick="addQuoteRow()">+ إضافة صنف</button>
+        <div class="filter-grid" style="margin-top:12px;">
+            <div class="form-group"><label>خصم (جنيه)</label><input type="number" step="any" inputmode="decimal" id="quoteDiscount" oninput="calcQuote()"></div>
+            <div class="form-group"><label>العرض ساري كام يوم</label><input type="number" inputmode="numeric" id="quoteDays" placeholder="من غير مدة"></div>
+        </div>
+        <div class="form-group"><label>الزبون يشوف إيه</label>
+            <select id="quoteShow"><option value="1">سعر كل صنف والإجمالي</option><option value="">الإجمالي بس</option></select></div>
+        <div class="form-group"><label>ملاحظات تظهر للزبون</label><textarea id="quoteNotes" rows="2" placeholder="مثال: التسليم خلال 3 أيام من العربون"></textarea></div>
+        <div class="total-box"><div class="muted" id="quoteBreakdown"></div>إجمالي العرض: <span id="quoteTotal">0</span> جنيه</div>
+        <button class="btn btn-success" onclick="saveQuote()">حفظ عرض السعر ✅</button>
+        <button class="btn btn-outline" id="quoteCancel" style="display:none" onclick="resetQuote()">إلغاء التعديل</button>
+    </div>
+    <div class="list-title">العروض المسجلة:</div>
+    <div id="quoteList"></div>
 </div>
 
 <!-- ======================= الزيارات ======================= -->
@@ -663,6 +716,7 @@
                     <option value="">الكل</option>
                     <option value="inv">فواتير تسليم</option>
                     <option value="visit">زيارات</option>
+                    <option value="quote">عروض أسعار</option>
                     <option value="psale">بيع قطع غيار</option>
                     <option value="pay">تحصيلات</option>
                     <option value="rec">ديون لينا</option>
@@ -790,7 +844,7 @@ const DEFAULT_WORKERS = ['أبوبكر', 'محمد شريف', 'علي محروس
 function normalize(d) {
     d = (d && typeof d === 'object') ? d : {};
     d.clients = (d.clients && typeof d.clients === 'object' && !Array.isArray(d.clients)) ? d.clients : {};
-    ['stock', 'deliveries', 'payments', 'debts', 'expenses', 'wages', 'intake', 'parts', 'partBuys', 'partSales', 'partAdj'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+    ['stock', 'deliveries', 'payments', 'debts', 'expenses', 'wages', 'intake', 'parts', 'partBuys', 'partSales', 'partAdj', 'quotes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
     if (!Array.isArray(d.workers) || d.workers.length === 0) d.workers = [...DEFAULT_WORKERS];
     d.meta = d.meta || {};
     return d;
@@ -1126,6 +1180,200 @@ function saveVisit() {
     else if (!d.phone) alert(`تم حفظ الزيارة #${d.no} ✅`);
 }
 
+/* ================= عروض الأسعار =================
+   العرض لوحده في db.quotes: مش بيدخل في الديون ولا التقارير ولا المخزن غير لما يتعمل فاتورة (ref = الفاتورة) */
+let quoteEdit = null, outQuote = null;
+const quoteUntil = q => q.days > 0 ? q.ts + q.days * 86400000 : 0;
+function addQuoteRow(x) {
+    const div = document.createElement('div');
+    div.className = 'quote-row';
+    div.innerHTML = `<div class="part-top"><div class="ac-wrap" style="flex:1"><input type="text" class="q-desc" autocomplete="off" placeholder="مثال: لوحة تحكم 10 حصان"><div class="ac-list"></div></div>
+            <button class="btn btn-danger btn-small">✕</button></div>
+        <div class="part-nums"><div><label>الكمية</label><input type="number" step="any" inputmode="decimal" class="q-qty" value="1"></div>
+            <div><label>سعر الواحد</label><input type="number" step="any" inputmode="decimal" class="q-price"></div>
+            <div><label>الإجمالي</label><div class="q-sum" style="padding:10px 4px; font-weight:800">0</div></div></div>`;
+    document.getElementById('quoteRows').appendChild(div);
+    const input = div.querySelector('.q-desc'), qty = div.querySelector('.q-qty'), price = div.querySelector('.q-price'), list = div.querySelector('.ac-list');
+    // اقتراحات: اللي اتكتب في عروض قبل كده بآخر سعر، والقطع اللي في المخزن بسعر البيع
+    const show = () => {
+        const words = normAr(input.value).split(' ').filter(Boolean), seen = new Set(), all = [];
+        const add = (name, price, tag, id) => { const k = normAr(name); if (!seen.has(k)) { seen.add(k); all.push({ name, price, tag, id, k }); } };
+        db.parts.forEach(p => add(p.name, p.sell, 'من المخزن', p.id));
+        db.quotes.forEach(q => q.items.forEach(i => add(i.desc, i.price, 'من عرض قبل كده', '')));
+        const hits = words.length ? all.filter(o => words.every(w => o.k.includes(w))).slice(0, 12) : [];
+        list.innerHTML = hits.map((o, i) => `<div class="ac-item" data-i="${i}"><div class="ac-name">${esc(o.name)}</div><span class="ac-tag ${o.id ? 'client' : ''}">${o.tag} - ${fmt(o.price)} ج</span></div>`).join('');
+        list.querySelectorAll('.ac-item').forEach(el => {
+            el.addEventListener('mousedown', e => e.preventDefault());
+            el.addEventListener('click', () => {
+                const o = hits[el.dataset.i];
+                input.value = o.name; price.value = o.price || ''; div.dataset.part = o.id;
+                list.style.display = 'none';
+                calcQuote();
+            });
+        });
+        list.style.display = hits.length ? 'block' : 'none';
+    };
+    input.addEventListener('focus', show);
+    input.addEventListener('input', () => { div.dataset.part = ''; show(); });
+    input.addEventListener('blur', () => setTimeout(() => { list.style.display = 'none'; }, 150));
+    [qty, price].forEach(i => i.addEventListener('input', calcQuote));
+    div.querySelector('.btn-danger').onclick = () => { div.remove(); calcQuote(); };
+    if (x) { input.value = x.desc; qty.value = x.qty; price.value = x.price || ''; div.dataset.part = x.partId || ''; }
+    calcQuote();
+}
+const money = n => Math.round((Number(n) || 0) * 100) / 100;
+function calcQuote() {
+    let sum = 0;
+    document.querySelectorAll('#quoteRows .quote-row').forEach(d => {
+        const t = money((Number(d.querySelector('.q-qty').value) || 0) * (Number(d.querySelector('.q-price').value) || 0));
+        d.querySelector('.q-sum').innerText = fmt(t);
+        sum += t;
+    });
+    const disc = num('quoteDiscount'), total = money(Math.max(0, sum - disc));
+    document.getElementById('quoteBreakdown').innerText = disc ? `الأصناف ${fmt(sum)} − خصم ${fmt(disc)}` : '';
+    document.getElementById('quoteTotal').innerText = fmt(total);
+    return { sum: money(sum), total };
+}
+function resetQuote() {
+    quoteEdit = null;
+    ['quoteClient', 'quotePhone', 'quoteDiscount', 'quoteNotes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('quoteDays').value = 7;
+    document.getElementById('quoteShow').value = '1';
+    document.getElementById('quoteRows').innerHTML = '';
+    addQuoteRow();
+    document.getElementById('quoteFormTitle').innerText = 'عرض سعر جديد';
+    document.getElementById('quoteCancel').style.display = 'none';
+}
+function saveQuote() {
+    const client = val('quoteClient'), phone = val('quotePhone'), items = [];
+    if (!client) { alert('اكتب اسم الزبون'); return; }
+    for (const d of document.querySelectorAll('#quoteRows .quote-row')) {
+        const desc = d.querySelector('.q-desc').value.trim(), qty = Number(d.querySelector('.q-qty').value) || 0, price = Number(d.querySelector('.q-price').value) || 0;
+        if (!desc && !price) continue;
+        if (!desc) { alert('فيه صنف من غير اسم'); return; }
+        if (!(qty > 0) || price < 0) { alert(`الكمية أو السعر مش مظبوط في «${desc}»`); return; }
+        items.push({ desc, qty, price, ...(d.dataset.part ? { partId: d.dataset.part } : {}) });
+    }
+    if (!items.length) { alert('اكتب صنف واحد على الأقل'); return; }
+    const { sum, total } = calcQuote(), discount = num('quoteDiscount');
+    if (discount < 0 || discount > sum) { alert('الخصم لازم يكون بين صفر وإجمالي الأصناف'); return; }
+    const free = items.filter(i => !i.price);
+    if (free.length && !confirm(`من غير سعر: ${free.map(i => i.desc).join('، ')}.\nتكمل؟`)) return;
+    ensureClient(client, phone);
+    let q = db.quotes.find(x => sameId(x.id, quoteEdit));
+    const isNew = !q;
+    if (isNew) { q = { no: (db.meta.quoteSeq = (db.meta.quoteSeq || 0) + 1), ref: '' }; db.quotes.unshift(q); }
+    Object.assign(q, { client, phone: phone || db.clients[client] || '', items, discount, total, days: Math.max(0, num('quoteDays')), show: !!document.getElementById('quoteShow').value, notes: val('quoteNotes') });
+    stamp(q); // المدة بتتحسب من آخر تعديل
+    saveDB();
+    resetQuote();
+    refreshAll();
+    const msg = `تم ${isNew ? 'حفظ' : 'تعديل'} عرض السعر #${q.no} ✅`;
+    if (!q.phone) alert(msg);
+    else if (confirm(msg + '\n\nتبعته للزبون على الواتساب دلوقتي؟')) sendQuote(q.id);
+}
+const quoteById = id => db.quotes.find(q => sameId(q.id, id));
+function quoteMessage(q) {
+    const sum = q.total + q.discount;
+    let m = `${msgHead('عرض سعر 📋')}رقم العرض: ${q.no}\nالعميل: ${q.client}\nالتاريخ: ${recDate(q)}\n\n`;
+    m += q.items.map(i => `• ${i.desc}` + (q.show && i.price ? `\n   ${fq(i.qty)} × ${fmt(i.price)} = ${fmt(i.qty * i.price)} ج` : i.qty !== 1 ? ` (${fq(i.qty)})` : '')).join('\n') + '\n\n';
+    if (q.discount) m += `قبل الخصم: ${fmt(sum)} ج\nالخصم: ${fmt(q.discount)} ج\n`;
+    m += `*الإجمالي: ${fmt(q.total)} ج*\n`;
+    if (q.notes) m += `\n${q.notes}\n`;
+    if (quoteUntil(q)) m += `\nالعرض ساري لحد ${dmy(quoteUntil(q))}`;
+    return m.trim();
+}
+function sendQuote(id) {
+    const q = quoteById(id);
+    if (q) sendWhatsApp(db.clients[q.client] || q.phone, quoteMessage(q));
+}
+function printQuote(id) {
+    const q = quoteById(id);
+    if (!q) return;
+    const until = quoteUntil(q), cash = n => n ? fmt(n) : '-';
+    printDoc('عرض سعر', `عرض سعر ${q.no} ${q.client}`,
+        pdInfo([['رقم العرض', q.no], ['التاريخ', recDate(q)], ['العميل', q.client], ['ساري لحد', until && dmy(until)]])
+        + pdTable([['الصنف'], ['الكمية', 1], ...(q.show ? [['السعر', 1], ['الإجمالي', 1]] : [])], q.items.map(i => [i.desc, fq(i.qty), cash(i.price), cash(i.qty * i.price)]))
+        + pdEnd([q.notes, 'شكرًا لتعاملكم معنا'], (q.discount ? pdRow('قبل الخصم', fmt(q.total + q.discount) + ' ج') + pdRow('الخصم', fmt(q.discount) + ' ج') : '') + pdRow('الإجمالي', fmt(q.total) + ' ج', 'pd-net')));
+}
+function quoteBox(q) {
+    const inv = q.ref && db.deliveries.find(d => sameId(d.id, q.ref)), until = quoteUntil(q), late = until && isoDay(new Date()) > isoDay(new Date(until));
+    const [text, color] = inv ? [`اتعمل فاتورة #${inv.no}`, 'var(--success)'] : late ? ['مدته خلصت', 'var(--danger)'] : ['مستني رد الزبون', '#b45309'];
+    return `<div class="item-box" style="border-right-color:${color}">
+        <div class="item-header"><span>📋 #${esc(q.no)} - ${esc(q.client)}</span><span>${fmt(q.total)} ج</span></div>
+        <div>${q.items.map(i => `${esc(i.desc)} (${fq(i.qty)} × ${fmt(i.price)})`).join(' | ')}</div>
+        <div class="muted">${esc(recDate(q))}${q.discount ? ` | خصم ${fmt(q.discount)}` : ''}${until ? ` | ساري لحد ${dmy(until)}` : ''}</div>
+        <div><strong style="color:${color}">${text}</strong></div>
+        <div class="flex-actions">
+            <button class="btn btn-whatsapp btn-small" onclick="sendQuote('${q.id}')">إرسال واتساب 💬</button>
+            <button class="btn btn-outline btn-small" onclick="printQuote('${q.id}')">طباعة / PDF 🖨️</button>
+            ${inv ? '' : `<button class="btn btn-success btn-small" onclick="quoteToInvoice('${q.id}')">وافق، اعمله فاتورة ✅</button>
+            <button class="btn btn-outline btn-small" onclick="fillQuote('${q.id}')">تعديل ✏️</button>`}
+            <button class="btn btn-outline btn-small" onclick="fillQuote('${q.id}', true)">نسخ لزبون تاني 📄</button>
+            <button class="btn btn-del btn-small" onclick="deleteQuote('${q.id}')">حذف 🗑️</button>
+        </div>
+    </div>`;
+}
+function renderQuotes() {
+    if (!document.querySelector('#quoteRows .quote-row')) resetQuote();
+    document.getElementById('quoteList').innerHTML = [...db.quotes].sort((a, b) => b.no - a.no).map(quoteBox).join('') || '<div class="empty">لسه مفيش عروض أسعار</div>';
+}
+// يفتح العرض في الخانات: للتعديل، أو نسخة جديدة لزبون تاني
+function fillQuote(id, copy) {
+    const q = quoteById(id);
+    if (!q) return;
+    if (currentScreen !== 'quoteScreen') openScreen('quoteScreen', '📋 عروض الأسعار');
+    resetQuote();
+    document.getElementById('quoteRows').innerHTML = '';
+    q.items.forEach(addQuoteRow);
+    [['quoteDiscount', q.discount || ''], ['quoteDays', q.days || ''], ['quoteShow', q.show ? '1' : ''], ['quoteNotes', q.notes]].forEach(([k, v]) => document.getElementById(k).value = v);
+    if (!copy) {
+        quoteEdit = q.id;
+        document.getElementById('quoteClient').value = q.client;
+        document.getElementById('quotePhone').value = db.clients[q.client] || q.phone;
+        document.getElementById('quoteFormTitle').innerText = `تعديل عرض السعر #${q.no}`;
+        document.getElementById('quoteCancel').style.display = 'block';
+    }
+    calcQuote();
+    window.scrollTo(0, 0);
+}
+function deleteQuote(id) {
+    const q = quoteById(id);
+    if (!q || !confirm(`حذف عرض السعر #${q.no} لـ ${q.client}؟${q.ref ? '\n(الفاتورة اللي اتعملت منه هتفضل زي ما هي)' : ''}`)) return;
+    db.quotes = db.quotes.filter(x => x !== q);
+    if (sameId(quoteEdit, id)) resetQuote();
+    if (sameId(outQuote, id)) setOutQuote(null);
+    saveDB(); refreshAll();
+}
+function setOutQuote(q) {
+    outQuote = q ? q.id : null;
+    const box = document.getElementById('outQuoteNote');
+    box.style.display = q ? 'block' : 'none';
+    box.innerText = q ? `الفاتورة دي من عرض السعر #${q.no}. راجعها واكتب المدفوع واحفظ.` : '';
+}
+// الزبون وافق: العرض بينزل في شاشة الفاتورة، ومفيش حاجة بتتسجل غير لما يدوس حفظ
+function quoteToInvoice(id) {
+    const q = quoteById(id);
+    if (!q) return;
+    const busy = [...document.querySelectorAll('#outRowsContainer .out-desc')].some(i => i.value.trim()) || document.querySelector('#outPartRows .part-row');
+    if (busy && !confirm('فيه فاتورة لسه ما اتحفظتش في شاشة الشغل الخارج. تمسحها وتحط العرض مكانها؟')) return;
+    ensureClient(q.client, q.phone);
+    saveDB();
+    openScreen('outScreen', '📤 الشغل الخارج وما تم');
+    document.getElementById('outClientSelect').value = q.client;
+    loadClientStock();
+    ['outRowsContainer', 'outPartRows'].forEach(k => document.getElementById(k).innerHTML = '');
+    outLaborTyped = false;
+    q.items.forEach(i => addOutRow(i.desc, i.qty, i.price));
+    // القطع اللي اختارها من المخزن بتتخصم منه، وسعرها محسوب جوه العرض
+    q.items.filter(i => partById(i.partId)).forEach(i => { addPartRow('outPartRows', { partId: i.partId, qty: i.qty }).querySelector('.part-price').value = i.price; });
+    document.getElementById('outPartsMode').value = q.items.some(i => partById(i.partId)) ? 'in' : 'add';
+    document.getElementById('outDiscount').value = q.discount || 0;
+    document.getElementById('outPaid').value = 0;
+    calcOutTotals();
+    setOutQuote(q);
+}
+
 function loadClientStock() {
     const client = document.getElementById('outClientSelect').value;
     const box = document.getElementById('clientStockInfo');
@@ -1173,7 +1421,10 @@ function saveJobOut() {
 
     // خصم المواتير من رصيد العميل بالورشة مع حفظ اللي اتخصم لو احتجنا نلغي الفاتورة
     const taken = [];
-    let rem = totalQty;
+    const quote = db.quotes.find(q => sameId(q.id, outQuote) && q.client === client);
+    // عرض سعر (لوحة مثلًا) لزبون عنده مواتير: مش أكيد إنه بيستلم مواتيره
+    const noMotors = quote && clientStockText(client) && !confirm(`${client} ليه في الورشة: ${clientStockText(client)}.\n\nالفاتورة دي فيها تسليم مواتير من دول؟\n(موافق = تتخصم من الورشة، إلغاء = تفضل زي ما هي)`);
+    let rem = noMotors ? 0 : totalQty;
     [...db.stock].reverse().forEach(s => {
         if (s.client === client && s.qty > 0 && rem > 0) {
             const take = Math.min(s.qty, rem);
@@ -1187,6 +1438,8 @@ function saveJobOut() {
     const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor });
     inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.deliveries.unshift(inv);
+    if (quote) quote.ref = inv.id;
+    setOutQuote(null);
 
     if (actualPaid > 0) db.payments.unshift(stamp({ client, amount: actualPaid, method, note: `فاتورة #${inv.no}`, ref: inv.id }));
     if (debtAmount > 0) {
@@ -1204,7 +1457,7 @@ function saveJobOut() {
     document.getElementById('outPaid').value = '0';
     refreshAll();
     let msg = `تم اعتماد الفاتورة #${inv.no} ✅`;
-    if (rem > 0) msg += `\n\nملحوظة: العدد المسلّم أكبر من رصيد العميل بالورشة بـ ${rem}.`;
+    if (rem > 0 && !quote) msg += `\n\nملحوظة: العدد المسلّم أكبر من رصيد العميل بالورشة بـ ${rem}.`;
     if (db.clients[client] && confirm(msg + '\n\nتبعت الفاتورة للعميل على الواتساب دلوقتي؟')) sendInvoice(inv.id);
     else if (!db.clients[client]) alert(msg);
 }
@@ -1220,7 +1473,8 @@ function clientText(text, d) {
 // اللي العميل بيشوفه: مختصر، «لف ماتور، تركيب بلي، تركيب مروحة». من غير أسعار ولا مقاسات ولا كميات القطع
 function workLines(d) {
     const lines = d.items.map(i => (clientText(i.desc, d) || 'شغل') + (i.qty > 1 ? ` (${i.qty})` : ''));
-    const parts = [...new Set((d.parts || []).map(pubName).filter(Boolean))].map(n => `تركيب ${n}`);
+    // القطعة اللي مكتوبة بند باسمها (فاتورة من عرض سعر) ما تتكررش
+    const parts = [...new Set((d.parts || []).filter(p => !d.items.some(i => normAr(i.desc) === normAr(p.name))).map(pubName).filter(Boolean))].map(n => `تركيب ${n}`);
     return [...lines, ...parts.filter(x => !lines.some(l => normAr(l).includes(normAr(x))))];
 }
 // بيع القطع: الاسم المختصر والعدد، والأنواع اللي ليها نفس الاسم بتتجمع
@@ -1249,11 +1503,58 @@ function saveBillHead() {
     updateTopBar();
     alert('تم حفظ البيانات ✅');
 }
-function printDoc(kind, no, title, body) {
-    const h = billHead();
-    document.getElementById('printDoc').innerHTML = `<div class="pd-head"><div><h2>${esc(shopName())}</h2>
-        ${[h.work, h.addr].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}${h.tel ? `<p><bdi dir="ltr">${esc(h.tel)}</bdi></p>` : ''}</div>
-        <div class="pd-kind">${esc(kind)}${no ? `<small>رقم ${esc(no)}</small>` : ''}</div></div>${body}`;
+// كود بيتمسح بالموبايل ويفتح الاتصال بالمركز (QR نسخة 3، تصحيح M، قناع 0)
+function qrSvg(text) {
+    const N = 29, bytes = [...new TextEncoder().encode(text)];
+    if (bytes.length > 42) return '';
+    let bits = '0100' + bytes.length.toString(2).padStart(8, '0') + bytes.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
+    const data = bits.padEnd(Math.ceil(bits.length / 8) * 8, '0').match(/.{8}/g).map(b => parseInt(b, 2));
+    for (let i = 0; data.length < 44; i++) data.push(i % 2 ? 0x11 : 0xEC);
+    const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = a << 1 ^ (a & 128 ? 0x11D : 0); } return r; };
+    let gen = [1];
+    for (let i = 0, root = 1; i < 26; i++, root = mul(root, 2)) gen = [...gen, 0].map((c, k) => c ^ (k ? mul(gen[k - 1], root) : 0));
+    const rest = [...data, ...Array(26).fill(0)];
+    for (let i = 0; i < 44; i++) { const f = rest[i]; if (f) gen.forEach((g, k) => rest[i + k] ^= mul(g, f)); }
+    bits = [...data, ...rest.slice(44)].map(b => b.toString(2).padStart(8, '0')).join('');
+
+    const m = Array.from({ length: N }, () => Array(N).fill(null));
+    const square = (r, c, half, on) => { for (let y = -half; y <= half; y++) for (let x = -half; x <= half; x++) if (m[r + y] && m[r + y][c + x] !== undefined) m[r + y][c + x] = on(Math.max(Math.abs(x), Math.abs(y))); };
+    [[3, 3], [3, N - 4], [N - 4, 3]].forEach(([r, c]) => square(r, c, 4, d => d < 2 || d === 3));
+    square(22, 22, 2, d => d !== 1);
+    for (let i = 8; i < N - 8; i++) m[6][i] = m[i][6] = i % 2 === 0;
+    [...'101010000010010'].forEach((b, i) => {
+        const on = b === '1';
+        if (i < 6) m[8][i] = on; else if (i < 8) m[8][i + 1] = on; else if (i === 8) m[7][8] = on; else m[14 - i][8] = on;
+        if (i < 7) m[N - 1 - i][8] = on; else m[8][N - 15 + i] = on;
+    });
+    m[N - 8][8] = true;
+    let k = 0, up = true;
+    for (let c = N - 1; c > 0; c -= 2, up = !up) {
+        if (c === 6) c--;
+        for (let i = 0; i < N; i++) for (const x of [c, c - 1]) {
+            const y = up ? N - 1 - i : i;
+            if (m[y][x] === null) m[y][x] = (bits[k++] === '1') !== ((x + y) % 2 === 0);
+        }
+    }
+    return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" shape-rendering="crispEdges"><path fill="#0f172a" d="${m.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+}
+const PD_LOGO = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1148a8"/><g fill="none" stroke="#fff" stroke-width="4"><circle cx="32" cy="32" r="17"/><path stroke-width="7" d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5"/></g><path fill="#fff" d="M35 20 24 34h7l-3 11 12-15h-7z"/></svg>`;
+const pdIcon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="#1148a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const PD_FEATS = [['لف مواتير', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'],
+    ['صيانة', '<path d="M15 6a4 4 0 0 0-5 5l-7 7 3 3 7-7a4 4 0 0 0 5-5l-3 3-3-3z"/>'],
+    ['لوحات كهرباء', '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="m13 6-4 6h6l-4 6"/>'],
+    ['قطع غيار', '<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>']];
+const pdSeal = () => `<svg viewBox="0 0 100 100" fill="none" stroke="#1148a8"><circle cx="50" cy="50" r="47" stroke-width="2.5"/><circle cx="50" cy="50" r="41" stroke-width="1"/><path stroke-width="1" d="M20 34h60M20 66h60"/>
+    <text x="50" y="56" text-anchor="middle" fill="#1148a8" stroke="none" font-size="17" font-weight="900" ${shopName().length > 9 ? 'textLength="74" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(shopName())}</text><path fill="#1148a8" stroke="none" d="M52 14 43 24h6l-3 7 10-10h-6zM52 70l-9 10h6l-3 7 10-10h-6z"/></svg>`;
+const PD_EN = { 'فاتورة': 'Invoice', 'زيارة': 'Site Visit', 'عرض سعر': 'Quotation', 'كشف حساب': 'Statement' };
+function printDoc(kind, title, body) {
+    const h = billHead(), tel = (toEnDigits(h.tel || '').match(/01\d{9}/) || [])[0];
+    document.getElementById('printDoc').innerHTML = `<div class="pd-page"><div class="pd-head">
+        <div class="pd-kind">${tel ? qrSvg('tel:+2' + tel) : ''}<div><b>${esc(kind)}</b><small>${PD_EN[kind] || ''}</small></div></div>
+        <div class="pd-brand"><h2>${esc(shopName())}</h2>${PD_LOGO}</div></div>
+        <div class="pd-work">${esc(h.work)}</div>${body}
+        <div class="pd-foot"><div class="pd-feats">${PD_FEATS.map(([t, d]) => `<span>${pdIcon(d)}${t}</span>`).join('')}</div>
+        ${h.addr || h.tel ? `<div class="pd-addr"><span>${esc(h.addr)}</span><bdi dir="ltr">${esc(h.tel)}</bdi></div>` : ''}</div></div>`;
     // بيتشال لما يفتح شاشة تانية أو يطبع تقرير، مش بعد الطباعة، لأن أندرويد بيعيد رسم الورقة وهي مفتوحة
     document.body.classList.add('print-doc');
     const old = document.title;
@@ -1262,20 +1563,24 @@ function printDoc(kind, no, title, body) {
     setTimeout(() => { window.print(); if (window.AndroidApp) document.title = old; }, 50);
 }
 const pdRow = (k, v, cls) => `<div class="pd-row ${cls || ''}"><span>${k}</span><span>${v}</span></div>`;
-function pdBill(o, head, rows) {
-    const rem = Math.max(0, o.total - o.paid);
-    return `<div class="pd-info"><span>المطلوب من السيد: <strong>${esc(o.client === CASH_CLIENT ? '....................' : o.client)}</strong></span><span>تحريرًا في: ${esc(recDate(o))}</span></div>
-        ${o.kind === 'visit' && (o.phone || o.place) ? `<div class="pd-info"><span>${o.place ? `المكان: ${esc(o.place)}` : ''}</span><span>${o.phone ? `التليفون: ${esc(o.phone)}` : ''}</span></div>` : ''}
-        <table class="pd-table"><thead><tr><th class="c">م</th><th>البيان</th>${head}</tr></thead><tbody>${rows.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x[0])}</td>${x[1] ? `<td class="c">${esc(x[1])}</td>` : ''}</tr>`).join('')}</tbody></table>
-        <div class="pd-box">${pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-total')}${pdRow('المدفوع', fmt(o.paid) + ' ج')}${rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''}</div>`;
+const pdInfo = rows => `<div class="pd-info">${rows.filter(x => x[1]).map(([k, v]) => `<div><span>${k}:</span><strong>${esc(v)}</strong></div>`).join('')}</div>`;
+// cols: [العنوان، في النص ولا لأ]
+const pdTable = (cols, rows) => `<table class="pd-table"><thead><tr><th class="c">م</th>${cols.map(([t, c]) => `<th${c ? ' class="c"' : ''}>${t}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((x, i) => `<tr><td class="c">${i + 1}</td>${cols.map(([, c], k) => `<td${c ? ' class="c"' : ''}>${esc(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const pdEnd = (notes, sums) => `<div class="pd-end"><div class="pd-notes">${notes.filter(Boolean).map(n => `<p>${esc(n)}</p>`).join('')}<div class="pd-sign">${pdSeal()}<div>التوقيع</div></div></div><div class="pd-sum">${sums}</div></div>`;
+function pdBill(o, cols, rows) {
+    const rem = Math.max(0, o.total - o.paid), v = o.kind === 'visit';
+    return pdInfo([[v ? 'رقم الزيارة' : 'رقم الفاتورة', o.no], ['التاريخ', recDate(o)], ['العميل', o.client === CASH_CLIENT ? '....................' : o.client], ['التليفون', v && o.phone], ['المكان', v && o.place]])
+        + pdTable(cols, rows)
+        + pdEnd(['شكرًا لتعاملكم معنا'], pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-net') + pdRow('المدفوع', fmt(o.paid) + ' ج') + (rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''));
 }
 function printInvoice(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
-    if (d) printDoc(d.kind === 'visit' ? 'زيارة' : 'فاتورة', d.no, `${d.kind === 'visit' ? 'زيارة' : 'فاتورة صيانة'} ${d.no || ''} ${d.client}`, pdBill(d, '', workLines(d).map(x => [x])));
+    if (d) printDoc(d.kind === 'visit' ? 'زيارة' : 'فاتورة', `${d.kind === 'visit' ? 'زيارة' : 'فاتورة صيانة'} ${d.no || ''} ${d.client}`, pdBill(d, [['البيان']], workLines(d).map(x => [x])));
 }
 function printSale(id) {
     const x = db.partSales.find(o => sameId(o.id, id));
-    if (x) printDoc('فاتورة', x.no, `فاتورة قطع غيار ${x.no}`, pdBill(x, '<th class="c">العدد</th>', saleLines(x)));
+    if (x) printDoc('فاتورة', `فاتورة قطع غيار ${x.no}`, pdBill(x, [['الصنف'], ['الكمية', 1]], saleLines(x)));
 }
 
 /* ---- كشف حساب العميل ---- */
@@ -1290,12 +1595,12 @@ function statementData(name) {
 }
 function printStatement(encName) {
     const name = dec(encName), s = statementData(name);
-    printDoc('كشف حساب', '', `كشف حساب ${name}`, `<div class="pd-info"><span>العميل: <strong>${esc(name)}</strong></span><span>التاريخ: ${dmy(Date.now())}</span></div>
+    printDoc('كشف حساب', `كشف حساب ${name}`, `${pdInfo([['العميل', name], ['التاريخ', dmy(Date.now())]])}
         ${s.bills.map(b => `<div class="pd-box"><div class="pd-row"><strong>${esc(b.title)}</strong><span>${esc(recDate(b.o))}</span></div>
             <div>${esc(b.lines.join('، '))}</div>
             <div class="pd-row"><span>الإجمالي ${fmt(b.total)} ج</span><span>المدفوع ${fmt(b.paid)} ج</span><strong>الباقي ${fmt(b.rem)} ج</strong></div></div>`).join('')}
         ${s.others.map(d => `<div class="pd-box">${pdRow(esc(clientText(d.note) || 'مبلغ سابق') + ` (${esc(recDate(d))})`, `<strong>الباقي ${fmt(openRem(d))} ج</strong>`)}</div>`).join('')}
-        <div class="pd-box">${pdRow('مواتير موجودة لكم بالورشة', esc(s.motors))}${pdRow('إجمالي المتبقي على الحساب', fmt(s.total) + ' ج', 'pd-total')}</div>`);
+        <div class="pd-box">${pdRow('مواتير موجودة لكم بالورشة', esc(s.motors))}${pdRow('إجمالي المتبقي على الحساب', fmt(s.total) + ' ج', 'pd-net')}</div>`);
 }
 function sendInvoice(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
@@ -1316,6 +1621,7 @@ function deleteDelivery(id) {
     db.payments = db.payments.filter(p => !sameId(p.ref, d.id));
     db.debts = db.debts.filter(x => !sameId(x.ref, d.id));
     db.deliveries = db.deliveries.filter(x => !sameId(x.id, id));
+    db.quotes.forEach(q => { if (sameId(q.ref, d.id)) q.ref = ''; });
     saveDB(); refreshAll();
 }
 
@@ -1492,6 +1798,7 @@ function renderClientDetail() {
     const pays = db.payments.filter(p => p.client === name);
     const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name);
     const sales = db.partSales.filter(x => x.client === name);
+    const quotes = db.quotes.filter(q => q.client === name);
     const totalWork = sumOf(delivs, d => d.total) + sumOf(sales, x => x.total);
     const totalPaid = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const debt = clientReceivable(name);
@@ -1518,6 +1825,7 @@ function renderClientDetail() {
     ${debts.filter(d => openRem(d) > 0).map(debtBox).join('') || '<div class="empty">لا يوجد</div>'}
     <div class="list-title">الفواتير والزيارات</div>
     ${delivs.map(deliveryBox).join('') || '<div class="empty">لا يوجد</div>'}
+    ${quotes.length ? '<div class="list-title">عروض الأسعار</div>' + quotes.map(quoteBox).join('') : ''}
     ${sales.length ? '<div class="list-title">قطع غيار اشتراها</div>' + sales.map(saleBox).join('') : ''}
     <div class="list-title">التحصيلات</div>
     ${pays.map(paymentBox).join('') || '<div class="empty">لا يوجد</div>'}`;
@@ -1536,6 +1844,7 @@ function editClient() {
         db.stock.forEach(s => { if (s.client === old) s.client = nn; });
         db.deliveries.forEach(d => { if (d.client === old) d.client = nn; });
         db.partSales.forEach(x => { if (x.client === old) x.client = nn; });
+        db.quotes.forEach(q => { if (q.client === old) q.client = nn; });
         db.payments.forEach(p => { if (p.client === old) p.client = nn; });
         db.debts.forEach(d => { if (d.type === 'receivable' && d.name === old) d.name = nn; });
         delete db.clients[old];
@@ -1627,7 +1936,7 @@ function importData(event) {
     reader.readAsText(file);
 }
 
-function hasAnyData() { return db.stock.length || db.deliveries.length || db.payments.length || db.debts.length || db.expenses.length || db.wages.length || db.parts.length; }
+function hasAnyData() { return db.stock.length || db.deliveries.length || db.payments.length || db.debts.length || db.expenses.length || db.wages.length || db.parts.length || db.quotes.length; }
 function daysSinceBackup() { return db.meta.lastBackup ? Math.floor((Date.now() - db.meta.lastBackup) / 86400000) : null; }
 function updateBackupAlert() {
     const box = document.getElementById('backupAlert');
@@ -2868,6 +3177,7 @@ function refreshAll() {
         calcVisit();
         document.getElementById('visitList').innerHTML = db.deliveries.filter(d => d.kind === 'visit').sort((a, b) => b.ts - a.ts).map(deliveryBox).join('') || '<div class="empty">لسه مفيش زيارات متسجلة</div>';
     }
+    if (s === 'quoteScreen') renderQuotes();
     if (s === 'partsScreen') renderParts();
     if (s === 'clientsScreen') renderClients();
     if (s === 'clientScreen') renderClientDetail();
@@ -2909,6 +3219,9 @@ function buildTxns() {
         extra: `#${d.no || ''} | ${d.worker}${d.kind === 'visit' ? ` | ${d.place || ''} ${d.phone || ''}` : ''} | ${d.items.map(i => `${i.qty} ${i.desc}` + (i.price ? ` × ${fmt(i.price)}` : '')).join(' + ')}${(d.parts || []).length ? ' | قطع: ' + d.parts.map(x => `${x.name} ${qtyText(x)}`).join(' + ') : ''} | مدفوع ${fmt(d.paid)}`, client: true }));
     db.partSales.forEach(x => L.push({ k: 'psale', label: 'بيع قطع', color: '#ccfbf1;color:#0f766e', name: x.client, amount: Number(x.total) || 0, r: x,
         extra: `#${x.no} | ${x.items.map(i => `${i.name} ${qtyText(i)}`).join(' + ')} | مدفوع ${fmt(x.paid)}`, client: x.client !== CASH_CLIENT }));
+    // من غير مبلغ، عشان العرض مش فلوس دخلت ولا دين
+    db.quotes.forEach(q => L.push({ k: 'quote', label: 'عرض سعر', color: '#e0f2fe;color:#0369a1', name: q.client, amount: null, r: q,
+        extra: `#${q.no} | ${q.items.map(i => `${i.qty} ${i.desc}`).join(' + ')} | العرض ${fmt(q.total)} ج`, client: true }));
     db.payments.forEach(p => L.push({ k: 'pay', label: 'تحصيل', color: '#dbeafe;color:#1d4ed8', name: p.client, amount: Number(p.amount) || 0, r: p, extra: `${p.method}${p.note ? ' | ' + p.note : ''}`, client: true }));
     db.debts.forEach(d => L.push({ k: d.type === 'receivable' ? 'rec' : 'payable', label: d.type === 'receivable' ? 'دين لينا' : 'دين علينا',
         color: d.type === 'receivable' ? '#fee2e2;color:#b91c1c' : '#ffedd5;color:#9a3412', name: d.name, amount: Number(d.amount) || 0, r: d,
@@ -3063,7 +3376,7 @@ window.onContactPicked = function (inputId, name, phone) {
 
 function setupNameInputs() {
     const canPick = !!((window.AndroidApp && AndroidApp.pickContact) || (navigator.contacts && navigator.contacts.select));
-    ['inClient', 'newClientName', 'cashClient', 'walletClient', 'recName', 'waClient', 'saleClient', 'visitClient'].forEach(id => {
+    ['inClient', 'newClientName', 'cashClient', 'walletClient', 'recName', 'waClient', 'saleClient', 'visitClient', 'quoteClient'].forEach(id => {
         const input = document.getElementById(id);
         if (!input || input.dataset.ac) return;
         input.dataset.ac = '1';
