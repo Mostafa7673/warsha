@@ -394,7 +394,10 @@
             </select>
         </div>
         <div class="form-group"><label>الزبون يشوف إيه في الفاتورة</label>
-            <select id="outShow"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
+            <select id="outShow" onchange="discChoice('out')"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
+        <div class="form-group" id="outDiscGroup" style="display:none"><label>الخصم يظهر للزبون؟</label>
+            <select id="outDisc" onchange="discChoice('out')"><option value="">لأ، الإجمالي بعد الخصم بس</option><option value="1">أيوه، يظهر الخصم</option></select>
+            <div class="muted" id="outDiscHint"></div></div>
         <button class="btn btn-success" onclick="saveJobOut()">اعتماد التسليم وحفظ الفاتورة ✅</button>
     </div>
     <div class="list-title">سجل الأعمال المسلمة:</div>
@@ -415,7 +418,10 @@
             <div class="form-group"><label>العرض ساري كام يوم</label><input type="number" inputmode="numeric" id="quoteDays" placeholder="من غير مدة"></div>
         </div>
         <div class="form-group"><label>الزبون يشوف إيه</label>
-            <select id="quoteShow"><option value="1">سعر كل صنف والإجمالي</option><option value="">الإجمالي بس</option></select></div>
+            <select id="quoteShow" onchange="discChoice('quote')"><option value="1">سعر كل صنف والإجمالي</option><option value="">الإجمالي بس</option></select></div>
+        <div class="form-group" id="quoteDiscGroup" style="display:none"><label>الخصم يظهر للزبون؟</label>
+            <select id="quoteDisc" onchange="discChoice('quote')"><option value="1">أيوه، يظهر الخصم</option><option value="">لأ، الإجمالي بعد الخصم بس</option></select>
+            <div class="muted" id="quoteDiscHint"></div></div>
         <div class="form-group"><label>ملاحظات تظهر للزبون</label><textarea id="quoteNotes" rows="2" placeholder="مثال: التسليم خلال 3 أيام من العربون"></textarea></div>
         <div class="total-box"><div class="muted" id="quoteBreakdown"></div>إجمالي العرض: <span id="quoteTotal">0</span> جنيه</div>
         <button class="btn btn-success" onclick="saveQuote()">حفظ عرض السعر ✅</button>
@@ -513,7 +519,10 @@
                 </select></div>
             <div class="form-group" id="salePaidGroup"><label>المدفوع الآن (الباقي يتسجل عليه دين)</label><input type="number" step="any" inputmode="decimal" id="salePaid" oninput="salePaidTouched = true"></div>
             <div class="form-group"><label>الزبون يشوف إيه في الفاتورة</label>
-            <select id="saleShow"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
+            <select id="saleShow" onchange="discChoice('sale')"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
+            <div class="form-group" id="saleDiscGroup" style="display:none"><label>الخصم يظهر للزبون؟</label>
+            <select id="saleDisc" onchange="discChoice('sale')"><option value="">لأ، الإجمالي بعد الخصم بس</option><option value="1">أيوه، يظهر الخصم</option></select>
+            <div class="muted" id="saleDiscHint"></div></div>
             <button class="btn btn-success" onclick="saveSale()">حفظ البيع ✅</button>
         </div>
         <div class="list-title">سجل المبيعات:</div>
@@ -1101,6 +1110,12 @@ function addOutRow(desc = '', qty = 1, price = 0) {
 
 // سعر الشغل: مجموع أسعار البنود، إلا لو اتكتب بالإيد في الخانة بتاعته
 let outLaborTyped = false;
+// خانة «الخصم يظهر للزبون؟» بتبان لما يبقى فيه خصم (k: out / sale / quote)
+function discChoice(k) {
+    const on = num(k + 'Discount') > 0;
+    document.getElementById(k + 'DiscGroup').style.display = on ? 'block' : 'none';
+    document.getElementById(k + 'DiscHint').innerText = on && val(k + 'Show') && !val(k + 'Disc') ? 'خد بالك: مجموع الأصناف قدام الزبون هيبقى أكبر من الإجمالي.' : '';
+}
 function outLabor() {
     if (outLaborTyped) return Math.max(0, num('outLabor'));
     let sum = 0;
@@ -1110,6 +1125,7 @@ function outLabor() {
     return sum;
 }
 function calcOutTotals() {
+    discChoice('out');
     const labor = outLabor();
     if (!outLaborTyped) document.getElementById('outLabor').value = labor || '';
     const hasParts = document.querySelectorAll('#outPartRows .part-row').length > 0;
@@ -1227,6 +1243,7 @@ function addQuoteRow(x) {
 }
 const money = n => Math.round((Number(n) || 0) * 100) / 100;
 function calcQuote() {
+    discChoice('quote');
     let sum = 0;
     document.querySelectorAll('#quoteRows .quote-row').forEach(d => {
         const t = money((Number(d.querySelector('.q-qty').value) || 0) * (Number(d.querySelector('.q-price').value) || 0));
@@ -1243,6 +1260,7 @@ function resetQuote() {
     ['quoteClient', 'quotePhone', 'quoteDiscount', 'quoteNotes'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('quoteDays').value = 7;
     document.getElementById('quoteShow').value = '1';
+    document.getElementById('quoteDisc').value = '1';
     document.getElementById('quoteRows').innerHTML = '';
     addQuoteRow();
     document.getElementById('quoteFormTitle').innerText = 'عرض سعر جديد';
@@ -1267,7 +1285,7 @@ function saveQuote() {
     let q = db.quotes.find(x => sameId(x.id, quoteEdit));
     const isNew = !q;
     if (isNew) { q = { no: (db.meta.quoteSeq = (db.meta.quoteSeq || 0) + 1), ref: '' }; db.quotes.unshift(q); }
-    Object.assign(q, { client, phone: phone || db.clients[client] || '', items, discount, total, days: Math.max(0, num('quoteDays')), show: !!document.getElementById('quoteShow').value, notes: val('quoteNotes') });
+    Object.assign(q, { client, phone: phone || db.clients[client] || '', items, discount, total, days: Math.max(0, num('quoteDays')), show: !!val('quoteShow'), showDisc: !!val('quoteDisc'), notes: val('quoteNotes') });
     stamp(q); // المدة بتتحسب من آخر تعديل
     saveDB();
     resetQuote();
@@ -1278,11 +1296,9 @@ function saveQuote() {
 }
 const quoteById = id => db.quotes.find(q => sameId(q.id, id));
 function quoteMessage(q) {
-    const sum = q.total + q.discount;
     let m = `${msgHead('عرض سعر 📋')}رقم العرض: ${q.no}\nالعميل: ${q.client}\nالتاريخ: ${recDate(q)}\n\n`;
     m += q.items.map(i => `• ${i.desc}` + (q.show && i.price ? `\n   ${fq(i.qty)} × ${fmt(i.price)} = ${fmt(i.qty * i.price)} ج` : i.qty !== 1 ? ` (${fq(i.qty)})` : '')).join('\n') + '\n\n';
-    if (q.discount) m += `قبل الخصم: ${fmt(sum)} ج\nالخصم: ${fmt(q.discount)} ج\n`;
-    m += `*الإجمالي: ${fmt(q.total)} ج*\n`;
+    m += `${discountText(q)}*الإجمالي: ${fmt(q.total)} ج*\n`;
     if (q.notes) m += `\n${q.notes}\n`;
     if (quoteUntil(q)) m += `\nالعرض ساري لحد ${dmy(quoteUntil(q))}`;
     return m.trim();
@@ -1330,7 +1346,7 @@ function fillQuote(id, copy) {
     resetQuote();
     document.getElementById('quoteRows').innerHTML = '';
     q.items.forEach(addQuoteRow);
-    [['quoteDiscount', q.discount || ''], ['quoteDays', q.days || ''], ['quoteShow', q.show ? '1' : ''], ['quoteNotes', q.notes]].forEach(([k, v]) => document.getElementById(k).value = v);
+    [['quoteDiscount', q.discount || ''], ['quoteDays', q.days || ''], ['quoteShow', q.show ? '1' : ''], ['quoteDisc', q.showDisc ? '1' : ''], ['quoteNotes', q.notes]].forEach(([k, v]) => document.getElementById(k).value = v);
     if (!copy) {
         quoteEdit = q.id;
         document.getElementById('quoteClient').value = q.client;
@@ -1375,6 +1391,7 @@ function quoteToInvoice(id) {
     document.getElementById('outDiscount').value = q.discount || 0;
     document.getElementById('outPaid').value = 0;
     document.getElementById('outShow').value = q.show ? '1' : '';
+    document.getElementById('outDisc').value = q.showDisc ? '1' : '';
     calcOutTotals();
     setOutQuote(q);
 }
@@ -1440,7 +1457,7 @@ function saveJobOut() {
     db.stock = db.stock.filter(s => s.qty > 0);
 
     const debtAmount = Math.max(0, netTotal - actualPaid);
-    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor, show: !!val('outShow') });
+    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor, show: !!val('outShow'), showDisc: !!val('outDisc') });
     inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.deliveries.unshift(inv);
     if (quote) quote.ref = inv.id;
@@ -1461,6 +1478,8 @@ function saveJobOut() {
     document.getElementById('outDiscount').value = '0';
     document.getElementById('outPaid').value = '0';
     document.getElementById('outShow').value = '';
+    document.getElementById('outDisc').value = '';
+    calcOutTotals();
     refreshAll();
     let msg = `تم اعتماد الفاتورة #${inv.no} ✅`;
     if (rem > 0 && !quote) msg += `\n\nملحوظة: العدد المسلّم أكبر من رصيد العميل بالورشة بـ ${rem}.`;
@@ -1501,15 +1520,16 @@ function invoicePriceRows(d) {
     return rows;
 }
 const priceText = rows => rows.map(([n, q, p, t]) => `• ${n}` + (p && p !== '-' ? `\n   ${q} × ${p} = ${t} ج` : t && t !== '-' ? `: ${t} ج` : q && q !== '1' ? ` (${q})` : '')).join('\n');
-const discountText = o => o.show && o.discount > 0 ? `قبل الخصم: ${fmt(o.total + o.discount)} ج\nالخصم: ${fmt(o.discount)} ج\n` : '';
+const discountText = o => o.showDisc && o.discount > 0 ? `قبل الخصم: ${fmt(o.total + o.discount)} ج\nالخصم: ${fmt(o.discount)} ج\n` : '';
 // يبدّل اللي الزبون بيشوفه في فاتورة متسجلة
-function toggleShow(list, id) {
+function toggleShow(list, id, key) {
     const o = db[list].find(x => sameId(x.id, id));
     if (!o) return;
-    o.show = !o.show;
+    o[key] = !o[key];
     saveDB(); refreshAll();
 }
-const showBtn = (list, o) => `<button class="btn btn-outline btn-small" onclick="toggleShow('${list}', '${o.id}')">${o.show ? 'إخفاء سعر الأصناف 🙈' : 'إظهار سعر الأصناف 👁️'}</button>`;
+const showBtn = (list, o) => [['show', 'سعر الأصناف'], ...(o.discount > 0 ? [['showDisc', 'الخصم']] : [])]
+    .map(([k, t]) => `<button class="btn btn-outline btn-small" onclick="toggleShow('${list}', '${o.id}', '${k}')">${o[k] ? `إخفاء ${t} 🙈` : `إظهار ${t} 👁️`}</button>`).join('');
 // بيع القطع: الاسم المختصر والعدد، والأنواع اللي ليها نفس الاسم بتتجمع
 function saleLines(x) {
     const m = new Map();
@@ -1602,12 +1622,12 @@ const pdTable = (cols, rows) => `<table class="pd-table"><thead><tr><th class="c
     <tbody>${rows.map((x, i) => `<tr><td class="c">${i + 1}</td>${cols.map(([, c], k) => `<td${c ? ' class="c"' : ''}>${esc(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const pdEnd = (notes, sums) => `<div class="pd-end"><div class="pd-notes">${notes.filter(Boolean).map(n => `<p>${esc(n)}</p>`).join('')}<div class="pd-sign">${pdSeal()}<div>التوقيع</div></div></div><div class="pd-sum">${sums}</div></div>`;
 const PD_PRICES = [['الصنف'], ['الكمية', 1], ['السعر', 1], ['الإجمالي', 1]];
-const pdDiscount = o => o.discount > 0 ? pdRow('قبل الخصم', fmt(o.total + o.discount) + ' ج') + pdRow('الخصم', fmt(o.discount) + ' ج') : '';
+const pdDiscount = o => o.showDisc && o.discount > 0 ? pdRow('قبل الخصم', fmt(o.total + o.discount) + ' ج') + pdRow('الخصم', fmt(o.discount) + ' ج') : '';
 function pdBill(o, cols, rows) {
     const rem = Math.max(0, o.total - o.paid), v = o.kind === 'visit';
     return pdInfo([[v ? 'رقم الزيارة' : 'رقم الفاتورة', o.no], ['التاريخ', recDate(o)], ['العميل', o.client === CASH_CLIENT ? '....................' : o.client], ['التليفون', v && o.phone], ['المكان', v && o.place]])
         + pdTable(cols, rows)
-        + pdEnd(['شكرًا لتعاملكم معنا'], (o.show ? pdDiscount(o) : '') + pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-net') + pdRow('المدفوع', fmt(o.paid) + ' ج') + (rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''));
+        + pdEnd(['شكرًا لتعاملكم معنا'], pdDiscount(o) + pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-net') + pdRow('المدفوع', fmt(o.paid) + ' ج') + (rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''));
 }
 function printInvoice(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
@@ -3013,6 +3033,7 @@ function buyBox(b) {
 /* ---- البيع ---- */
 let salePaidTouched = false;
 function calcSale() {
+    discChoice('sale');
     const total = Math.max(0, Math.round((rowsTotal('saleRows') - num('saleDiscount')) * 100) / 100);
     document.getElementById('saleTotal').innerText = fmt(total);
     document.getElementById('salePaidGroup').style.display = document.getElementById('saleMethod').value === 'آجل' ? 'none' : 'block';
@@ -3033,7 +3054,7 @@ function saveSale() {
     if (!confirmEnough(items)) return;
     if (name) ensureClient(name, phone);
     items.forEach(partOut);
-    const s = stamp({ client: name || CASH_CLIENT, phone, items, discount, total, paid, method, show: !!val('saleShow') });
+    const s = stamp({ client: name || CASH_CLIENT, phone, items, discount, total, paid, method, show: !!val('saleShow'), showDisc: !!val('saleDisc') });
     s.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.partSales.unshift(s);
     if (paid > 0) db.payments.unshift(stamp({ client: s.client, amount: paid, method, note: `بيع قطع غيار #${s.no}`, ref: s.id }));
@@ -3043,6 +3064,7 @@ function saveSale() {
     ['saleClient', 'salePhone'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('saleDiscount').value = '0';
     document.getElementById('saleShow').value = '';
+    document.getElementById('saleDisc').value = '';
     salePaidTouched = false;
     refreshAll();
     const to = phone || db.clients[name];
