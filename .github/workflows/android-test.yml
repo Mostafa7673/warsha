@@ -5,7 +5,52 @@ on:
 permissions:
   contents: write
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build
+        working-directory: src
+        env:
+          KEYSTORE_PASS: testtest
+          VERSION_CODE: 900
+        run: |
+          set -e
+          A=android/app/src/main
+          mkdir -p $A/java/com/mostafa/warsha $A/assets $A/res/xml $A/res/values $A/res/mipmap-anydpi-v26 $A/res/mipmap-nodpi $A/res/drawable-nodpi
+          cp android/app.gradle android/app/build.gradle
+          cp android/AndroidManifest.xml $A/
+          cp android/*.java $A/java/com/mostafa/warsha/
+          cp android/file_paths.xml $A/res/xml/
+          cp android/colors.xml $A/res/values/
+          cp android/ic_launcher.xml $A/res/mipmap-anydpi-v26/
+          cp icon-512.png $A/res/mipmap-nodpi/ic_launcher.png
+          cp icon-maskable-512.png $A/res/drawable-nodpi/ic_fg.png
+          cp index.html favicon.png android/android-bridge.js $A/assets/
+          sed -i '0,/<head>/s#<head>#<head><script src="android-bridge.js"></script>#' $A/assets/index.html
+          grep -q android-bridge.js $A/assets/index.html
+          keytool -genkeypair -keystore /tmp/t.jks -alias warsha -storepass testtest -keypass testtest -dname CN=test -keyalg RSA -validity 99
+          export KEYSTORE_PATH=/tmp/t.jks
+          (cd android && gradle assembleRelease --no-daemon -q)
+          cp android/app/build/outputs/apk/release/app-release.apk ../fix.apk
+          cd ../fake; T=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); J=$ANDROID_HOME/platforms/android-34/android.jar
+          mkdir o; javac --release 11 -cp $J -d o src/com/whatsapp/R1.java; $T/d8 --lib $J --output . o/com/whatsapp/*.class
+          $T/aapt2 link -I $J --manifest AndroidManifest.xml -o f.apk; zip -q f.apk classes.dex; $T/zipalign 4 f.apk fa.apk
+          $T/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out ../fake.apk fa.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: "*.apk"
+          retention-days: 1
   test:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -17,6 +62,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
       - name: Emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,12 +88,11 @@ jobs:
       - name: Test
         run: |
           R=https://github.com/${{ github.repository }}/releases/download
-          curl -fsSL -o old.apk $R/v9/warsha.apk
-          curl -fsSL -o new.apk $R/v10/warsha.apk
+          curl -fsSL -o old.apk $R/v10/warsha.apk
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          timeout 900 node ci/test.js
+          timeout 900 node ci/wa.js
       - name: Save results
         if: always()
         run: |
