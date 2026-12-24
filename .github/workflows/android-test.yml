@@ -45,6 +45,9 @@ jobs:
           (cd android && ABIS=arm64-v8a,armeabi-v7a gradle assembleRelease --no-daemon -q)
           B=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); F=android/app/build/outputs/apk/release/app-release.apk
           ls -la $F; unzip -lv $F | grep -E "\.so|index.html"; $B/aapt2 dump badging $F | grep -E "package|sdk|native|uses-permission"; $B/zipalign -c -P 16 4 $F && echo ALIGN_OK; $B/apksigner verify --print-certs $F | head -2
+          # النسخة المنشورة بمفتاح التجربة، عشان التحديث فوقها يتجرب
+          curl -fsSL -o /tmp/v11.apk https://github.com/${{ github.repository }}/releases/download/v11/warsha.apk
+          $B/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out ../old.apk /tmp/v11.apk
           cd ../fake; T=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); J=$ANDROID_HOME/platforms/android-34/android.jar
           mkdir o; javac --release 11 -cp $J -d o src/com/whatsapp/*.java; $T/d8 --lib $J --output . o/com/whatsapp/*.class
           $T/aapt2 link -I $J --manifest AndroidManifest.xml -o f.apk; zip -q f.apk classes.dex; $T/zipalign 4 f.apk fa.apk
@@ -93,9 +96,7 @@ jobs:
           sleep 15
       - name: Test
         run: |
-          R=https://github.com/${{ github.repository }}/releases/download
-          curl -fsSL -o old.apk $R/v10/warsha.apk
-          curl -fsSL -o new.apk $R/v11/warsha.apk
+          mv fix.apk new.apk
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0

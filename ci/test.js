@@ -37,7 +37,7 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  // التحديث فوقها
  const ins=adb('install','-r','new.apk');ok(ins.includes('Success'),'update installs over old');top0=null;await launch();
  const n=await DB();const same=Object.keys(a).every(k=>JSON.stringify(a[k])===JSON.stringify(n[k]));ok(same,'old data identical after update',{deliveries:n.deliveries.length,debts:n.debts.length,clients:Object.keys(n.clients).length,stock:n.stock.length});
- ok(await ev(`typeof spokenNumbers==='function'&&db.parts.length===0&&document.getElementById('headerTitle').innerText.includes('مركز أغا')`),'new version running');shot('2-new-home');
+ ok(await ev(`typeof printQuote==='function'&&db.quotes.length===0&&document.getElementById('headerTitle').innerText.includes('مركز أغا')`),'new version running');shot('2-new-home');
  // مخزن
  await ev(`openParts('stock')`);for(const [nm,u,q,c,s] of [['سلك لف 0.70','كيلو',10,400,480],['بلي 6205','قطعة',20,60,90],['مروحة 2 حصان','قطعة',5,80,120]]){await tap(`document.getElementById('partFormBtn')`);await set('#pfName',nm);await set('#pfUnit',u);await set('#pfQty',q);await set('#pfCost',c);await set('#pfSell',s);await tap(btn('#partForm','حفظ الصنف'))}
  ok((await DB()).parts.length===3,'parts added');await sleep(500);shot('3-parts');
@@ -53,14 +53,18 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  // زيارة
  await ev(`openScreen('visitScreen','🚗 الزيارات')`);await set('#visitClient','الحاج محمد');await set('#visitPhone','01000000009');await set('#visitPlace','مزرعة النخيل');await set('.visit-what','لوحة تحكم');await set('#visitLabor',1500);await set('#visitPaid',1000);await tap(btn('#visitScreen','حفظ الزيارة'));log('dlg',await dialog('لأ'));
  d=await DB();ok(d.deliveries[0].kind==='visit'&&d.debts[0].amount===500,'visit saved, 500 remaining');await ev(`document.getElementById('visitList').scrollIntoView()`);await sleep(400);shot('7-visit');
+ // عرض سعر
+ await ev(`goHome()`);await tap(`[...document.querySelectorAll('.icon-card')].find(b=>b.innerText.includes('عروض الأسعار'))`);await set('#quoteClient','النسر');await set('.q-desc','لوحة تحكم 10 حصان');await set('.q-qty',2);await set('.q-price',4250);await tap(btn('#quoteScreen','إضافة صنف'));{const R=`document.querySelectorAll('.quote-row')[1]`;await tap(`${R}.querySelector('.q-desc')`);await ev(`(()=>{const e=${R}.querySelector('.q-desc');e.value='بلي';e.dispatchEvent(new Event('input'))})()`);await tap(`${R}.querySelector('.ac-item')`)}
+ await ev('document.activeElement.blur()');await set('#quoteDiscount',90);await set('#quoteNotes','التسليم خلال 3 أيام من العربون');shot('q1-form');await tap(btn('#quoteScreen','حفظ عرض'));log('dlg',await dialog('لأ'));d=await DB();ok(d.quotes.length===1&&d.quotes[0].total===8500&&d.debts[0].amount===500&&q('بلي')===18,'quote saved, no money or stock touched',d.quotes[0]);
+ await tap(btn('#quoteList','وافق'));await sleep(500);shot('q2-invoice');ok(await ev(`currentScreen==='outScreen'&&document.getElementById('outNetTotal').innerText==='8,500'`),'quote opens as invoice');await tap(btn('#outScreen','اعتماد'));log('motors dlg',await dialog('لأ'));log('dlg',await dialog('لأ'));d=await DB();ok(d.deliveries[0].total===8500&&d.quotes[0].ref===d.deliveries[0].id&&q('بلي')===17&&d.stock[0].qty===4,'invoice made from quote, motors kept',[q('بلي'),d.stock]);
  // طباعة
- await ev(`openScreen('outScreen','📤 الشغل الخارج وما تم')`);await tap(btn('#outList','طباعة'));await sleep(9000);const pf=focus();ok(pf.includes('printspooler'),'print screen opens',pf);shot('8-print');
+ await ev(`openScreen('quoteScreen','📋 عروض الأسعار')`);shot('q3-list');await tap(btn('#quoteList','طباعة'));await sleep(9000);const pf=focus();ok(pf.includes('printspooler'),'print screen opens',pf);shot('8-print');
  let D=dump();let ds=D.find(x=>x.text==='Select a printer');if(ds){tapN(ds);await sleep(2000);const o=dump().find(x=>/Save as PDF/i.test(x.text));if(o){tapN(o);await sleep(5000)}D=dump()}let sp=D.find(x=>/Save as PDF/i.test(x.text));log('printer:',sp?sp.text:D.filter(x=>x.text).map(x=>x.text).slice(0,12));
  const pb=D.find(x=>/print_button$/.test(x.rid)||/save to pdf|print/i.test(x.desc)&&/Image|Button/.test(x.cls));if(pb){tapN(pb);await sleep(5000);D=dump();const sv=D.find(x=>/^save$/i.test(x.text));shot('9-save');if(sv){tapN(sv);await sleep(5000)}}
- const pdf=sh('find /sdcard/ -name "*.pdf"').trim().split('\n').filter(x=>x.endsWith('.pdf'));log('pdf',pdf);if(pdf.length){sh(`cp '${pdf[0]}' /sdcard/p1.bin`);adb('pull','/sdcard/p1.bin',`${OUT}/print.pdf`)}ok(pdf.length>0,'invoice saved as PDF');
+ const pdf=sh('find /sdcard/ -name "*.pdf"').trim().split('\n').filter(x=>x.endsWith('.pdf'));log('pdf',pdf);if(pdf.length){sh(`find /sdcard/ -name "*.pdf" -exec cp {} /sdcard/p1.bin \\;`);adb('pull','/sdcard/p1.bin',`${OUT}/print.pdf`)}ok(pdf.length>0,'invoice saved as PDF');
  // من غير نت، وقفل وفتح
  sh('svc wifi disable; svc data disable');await sleep(1500);const before=JSON.stringify((await (async()=>{await backToApp();return DB()})()).deliveries);ws.close();await launch();ok(JSON.stringify((await DB()).deliveries)===before,'offline restart keeps everything');shot('10-offline');
  ok(await ev(`document.documentElement.scrollWidth<=innerWidth`),'fits screen width');
  await ev(`openParts('stock')`);sh('input keyevent 4');await sleep(1500);log('back button from inner screen ->',focus());
- ok(!errors.length,'no JS errors',errors);const cr=sh(`logcat -d | grep -A6 "FATAL EXCEPTION"`).trim();ok(!cr.includes(PK),'no crash',cr.slice(0,500));
+ ok(!errors.length,'no JS errors',errors);const cr=sh(`logcat -d | grep -A6 "FATAL EXCEPTION"`).trim();ok(!cr.includes('Process: '+PK),'no crash',cr.slice(0,500));
 })().catch(e=>{fails++;log('ERROR',e.stack);log(sh('logcat -d | grep -E "FATAL|AndroidRuntime|am_crash" | tail -20'));try{shot('error')}catch{}}).finally(()=>{log('FAILS',String(fails));fs.writeFileSync(`${OUT}/result.txt`,res.join('\n'));process.exit(0)});
