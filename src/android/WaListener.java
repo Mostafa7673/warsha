@@ -29,6 +29,7 @@ public class WaListener extends NotificationListenerService {
         connected = true;
         try {
             StatusBarNotification[] active = getActiveNotifications();
+            VoiceBox.pending(getApplicationContext());
             if (active != null) for (StatusBarNotification sbn : active) handle(sbn, true);
         } catch (Exception ignored) { }
     }
@@ -98,7 +99,7 @@ public class WaListener extends NotificationListenerService {
                     if (m.getText() == null) continue;
                     String sender = m.getPerson() != null && m.getPerson().getName() != null ? m.getPerson().getName().toString() : "";
                     if (replay && m.getTimestamp() <= 0) continue;
-                    add(p, group, sender, m.getText().toString(), m.getTimestamp());
+                    add(p, group, sender, m.getText().toString(), m.getTimestamp(), sbn.getPostTime());
                 }
             } else if (!replay) {
                 CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
@@ -108,7 +109,7 @@ public class WaListener extends NotificationListenerService {
                 String body = text.toString();
                 if (title != null && title.toString().contains(": ")) sender = title.toString().substring(title.toString().indexOf(": ") + 2);
                 else if (body.contains(": ")) { sender = body.substring(0, body.indexOf(": ")); body = body.substring(body.indexOf(": ") + 2); }
-                add(p, group, sender, body, 0);
+                add(p, group, sender, body, 0, sbn.getPostTime());
             }
             MainActivity.notifyWa();
         } catch (Exception ignored) { }
@@ -136,7 +137,7 @@ public class WaListener extends NotificationListenerService {
 
     // يمنع التكرار: نفس المرسل ونفس الكلام ونفس وقت الإرسال الأصلي.
     // لو الموبايل ما بعتش وقت الإرسال: نفس الكلام خلال دقيقتين.
-    private static void add(SharedPreferences p, String group, String sender, String text, long sent) {
+    private void add(SharedPreferences p, String group, String sender, String text, long sent, long posted) {
         text = text.trim();
         if (text.isEmpty()) return;
         long now = System.currentTimeMillis();
@@ -155,10 +156,30 @@ public class WaListener extends NotificationListenerService {
                 JSONArray trimmed = new JSONArray();
                 for (int i = Math.max(0, seen.length() - MAX_SEEN); i < seen.length(); i++) trimmed.put(seen.get(i));
 
-                JSONArray q = new JSONArray(p.getString("queue", "[]"));
-                q.put(new JSONObject().put("id", Long.toString(now, 36) + Integer.toString((int) (Math.random() * 46656), 36))
-                        .put("group", group).put("sender", sender).put("text", text).put("time", sent > 0 ? sent : now));
-                p.edit().putString("seen", trimmed.toString()).putString("queue", q.toString()).putLong("last", now).apply();
+                p.edit().putString("seen", trimmed.toString()).putLong("last", now).apply();
+                if (isVoice(text)) VoiceBox.arrived(this, group, sender, sent > 0 ? sent : now, posted);
+                else enqueue(p, group, sender, sent > 0 ? sent : now, new JSONObject().put("text", text));
+            } catch (Exception ignored) { }
+        }
+    }
+
+    private static void enqueue(SharedPreferences p, String group, String sender, long time, JSONObject o) throws Exception {
+        JSONArray q = new JSONArray(p.getString("queue", "[]"));
+        q.put(o.put("id", Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 46656), 36))
+                .put("group", group).put("sender", sender).put("time", time));
+        p.edit().putString("queue", q.toString()).apply();
+    }
+
+    // الواتساب بيكتب في إشعار الفويس: «🎤 رسالة صوتية (0:05)»
+    static boolean isVoice(String text) {
+        return text.startsWith("\uD83C\uDFA4") || text.matches("(?is)^(voice message|رسالة صوتية|رساله صوتيه)\\b.*") && text.length() < 40;
+    }
+
+    static void addVoice(Context c, String group, String sender, long time, String uri, String text, String error) {
+        synchronized (LOCK) {
+            try {
+                enqueue(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE), group, sender, time,
+                        new JSONObject().put("voice", true).put("uri", uri).put("text", text).put("error", error));
             } catch (Exception ignored) { }
         }
     }

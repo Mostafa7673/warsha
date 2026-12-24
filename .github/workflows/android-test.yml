@@ -21,6 +21,7 @@ jobs:
         env:
           KEYSTORE_PASS: testtest
           VERSION_CODE: 900
+          ABIS: x86_64
         run: |
           set -e
           A=android/app/src/main
@@ -41,7 +42,7 @@ jobs:
           (cd android && gradle assembleRelease --no-daemon -q)
           cp android/app/build/outputs/apk/release/app-release.apk ../fix.apk
           cd ../fake; T=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); J=$ANDROID_HOME/platforms/android-34/android.jar
-          mkdir o; javac --release 11 -cp $J -d o src/com/whatsapp/R1.java; $T/d8 --lib $J --output . o/com/whatsapp/*.class
+          mkdir o; javac --release 11 -cp $J -d o src/com/whatsapp/*.java; $T/d8 --lib $J --output . o/com/whatsapp/*.class
           $T/aapt2 link -I $J --manifest AndroidManifest.xml -o f.apk; zip -q f.apk classes.dex; $T/zipalign 4 f.apk fa.apk
           $T/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out ../fake.apk fa.apk
       - uses: actions/upload-artifact@v4
@@ -56,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [37]
+        api: [30, 37]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +78,7 @@ jobs:
           $B/sdkmanager emulator platform-tools "$IMG" > /dev/null
           echo no | $B/avdmanager create avd -n t -k "$IMG" -d pixel_4
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -partition-size 6000 > emu.log 2>&1 &
           E=$!
           for i in $(seq 1 120); do
             [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
@@ -93,7 +94,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          timeout 900 node ci/wa.js
+          timeout 900 node ci/voice.js
       - name: Save results
         if: always()
         run: |
