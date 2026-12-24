@@ -42,11 +42,11 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  await ev(`openParts('stock')`);for(const [nm,u,q,c,s] of [['سلك لف 0.70','كيلو',10,400,480],['بلي 6205','قطعة',20,60,90],['مروحة 2 حصان','قطعة',5,80,120]]){await tap(`document.getElementById('partFormBtn')`);await set('#pfName',nm);await set('#pfUnit',u);await set('#pfQty',q);await set('#pfCost',c);await set('#pfSell',s);await tap(btn('#partForm','حفظ الصنف'))}
  ok((await DB()).parts.length===3,'parts added');await sleep(500);shot('3-parts');
  // فاتورة صيانة بقطع، واختيار القطعة باللمس والكتابة من الكيبورد
- await ev(`openScreen('outScreen','x')`);await set('#outClientSelect','النسر');await set('.out-desc','لف ماتور');await tap(`document.getElementById('outLabor')`);sh('input text 500');await sleep(500);sh('input keyevent 111');await sleep(500);
+ await ev(`openScreen('outScreen','x')`);await set('#outClientSelect','النسر');await set('.out-desc','لف ماتور');await tap(`document.getElementById('outLabor')`);sh('input text 500');await sleep(500);await ev('document.activeElement.blur()');await sleep(500);
  ok(await ev(`document.getElementById('outNetTotal').innerText==='500'`),'keyboard typing in labor field');
  for(let i=0;i<3;i++)await tap(btn('#outScreen','إضافة قطعة من المخزن'));
  for(const [i,nm,q] of [[0,'سلك',0.5],[1,'بلي',2],[2,'مروحة',1]]){const R=`document.querySelectorAll('#outPartRows .part-row')[${i}]`;await tap(`${R}.querySelector('.part-name')`);await sleep(600);if(i===0)shot('4-picker');await ev(`(()=>{const e=${R}.querySelector('.part-name');e.value='${nm}';e.dispatchEvent(new Event('input'))})()`);await tap(`${R}.querySelector('.ac-item')`);await ev(`(()=>{const e=${R}.querySelector('.part-qty');e.value='${q}';e.dispatchEvent(new Event('input'))})()`)}
- sh('input keyevent 111');await sleep(500);ok(await ev(`document.getElementById('outNetTotal').innerText==='1,040'`),'invoice total 1,040',await ev(`document.getElementById('outNetTotal').innerText`));
+ await ev('document.activeElement.blur()');await sleep(500);ok(await ev(`document.getElementById('outNetTotal').innerText==='1,040'`),'invoice total 1,040',await ev(`document.getElementById('outNetTotal').innerText`));
  await set('#outPaid',600);await ev(`document.getElementById('outLabor').scrollIntoView()`);shot('5-invoice-form');await tap(btn('#outScreen','اعتماد'));const m=await dialog('أيوه');log('dlg',m);await sleep(2500);
  const f=focus();log('after whatsapp tap:',f);const act=sh('dumpsys activity activities | grep -m3 -i "wa.me"').slice(0,200);ok(!f.includes(PK)||!!act,'whatsapp link opens outside app',act);shot('6-whatsapp');await backToApp();
  let d=await DB();const q=x=>d.parts.find(p=>p.name.startsWith(x)).qty;ok(q('سلك')===9.5&&q('بلي')===18&&q('مروحة')===4,'stock deducted',[q('سلك'),q('بلي'),q('مروحة')]);
@@ -55,11 +55,11 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  d=await DB();ok(d.deliveries[0].kind==='visit'&&d.debts[0].amount===500,'visit saved, 500 remaining');await ev(`document.getElementById('visitList').scrollIntoView()`);await sleep(400);shot('7-visit');
  // طباعة
  await ev(`openScreen('outScreen','📤 الشغل الخارج وما تم')`);await tap(btn('#outList','طباعة'));await sleep(9000);const pf=focus();ok(pf.includes('printspooler'),'print screen opens',pf);shot('8-print');
- let D=dump();let sp=D.find(x=>/Save as PDF/i.test(x.text));log('printer:',sp?sp.text:D.filter(x=>x.text).map(x=>x.text).slice(0,12));
- const pb=D.find(x=>x.rid.endsWith('print_button'));if(pb){tapN(pb);await sleep(5000);D=dump();const sv=D.find(x=>/^save$/i.test(x.text));shot('9-save');if(sv){tapN(sv);await sleep(5000)}}
+ let D=dump();let ds=D.find(x=>x.text==='Select a printer');if(ds){tapN(ds);await sleep(2000);const o=dump().find(x=>/Save as PDF/i.test(x.text));if(o){tapN(o);await sleep(5000)}D=dump()}let sp=D.find(x=>/Save as PDF/i.test(x.text));log('printer:',sp?sp.text:D.filter(x=>x.text).map(x=>x.text).slice(0,12));
+ const pb=D.find(x=>/print_button$/.test(x.rid)||/save to pdf|print/i.test(x.desc)&&/Image|Button/.test(x.cls));if(pb){tapN(pb);await sleep(5000);D=dump();const sv=D.find(x=>/^save$/i.test(x.text));shot('9-save');if(sv){tapN(sv);await sleep(5000)}}
  const pdf=sh('find /sdcard -name "*.pdf"').trim().split('\n').filter(x=>x.endsWith('.pdf'));log('pdf',pdf);if(pdf.length){adb('pull',pdf[0],`${OUT}/print.pdf`)}ok(pdf.length>0,'invoice saved as PDF');
  // من غير نت، وقفل وفتح
  sh('svc wifi disable; svc data disable');await sleep(1500);const before=JSON.stringify((await (async()=>{await backToApp();return DB()})()).deliveries);ws.close();await launch();ok(JSON.stringify((await DB()).deliveries)===before,'offline restart keeps everything');shot('10-offline');
  ok(await ev(`document.documentElement.scrollWidth<=innerWidth`),'fits screen width');
  ok(!errors.length,'no JS errors',errors);const cr=sh(`logcat -d | grep -A6 "FATAL EXCEPTION"`).trim();ok(!cr.includes(PK),'no crash',cr.slice(0,500));
-})().catch(e=>{fails++;log('ERROR',e.stack);try{shot('error')}catch{}}).finally(()=>{log('FAILS',String(fails));fs.writeFileSync(`${OUT}/result.txt`,res.join('\n'));process.exit(0)});
+})().catch(e=>{fails++;log('ERROR',e.stack);log(sh('logcat -d | grep -E "FATAL|AndroidRuntime|am_crash" | tail -20'));try{shot('error')}catch{}}).finally(()=>{log('FAILS',String(fails));fs.writeFileSync(`${OUT}/result.txt`,res.join('\n'));process.exit(0)});
