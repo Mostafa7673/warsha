@@ -23,12 +23,19 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           B=$ANDROID_HOME/cmdline-tools/latest/bin
           IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           (yes || true) | $B/sdkmanager --licenses > /dev/null || true
           $B/sdkmanager emulator platform-tools "$IMG" > /dev/null
           echo no | $B/avdmanager create avd -n t -k "$IMG" -d pixel_4
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
-          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          E=$!
+          for i in $(seq 1 120); do
+            [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            kill -0 $E || { cat emu.log; exit 1; }
+            sleep 2
+          done
+          tail -20 emu.log
           sleep 15
       - name: Test
         run: |
@@ -42,7 +49,7 @@ jobs:
       - name: Save results
         if: always()
         run: |
-          mkdir -p r && cp -r out/. r/ 2>/dev/null; tail -30 emu.log > r/emu.txt
+          mkdir -p r && (cp -r out/. r/ || true); tail -30 emu.log > r/emu.txt
           cd r && git init -q && git checkout -q -b x && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -qm results
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:android-test-result-${{ matrix.api }}
