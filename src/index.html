@@ -364,7 +364,7 @@
             <input type="number" step="any" inputmode="decimal" id="outLabor" placeholder="اكتبه هنا، أو اكتب سعر كل بند فوق" oninput="outLaborTyped = this.value !== ''; calcOutTotals()">
         </div>
         <div class="form-group" style="margin-top:12px;">
-            <label>🔩 قطع غيار من المخزن (سعرها مش بيظهر للعميل):</label>
+            <label>🔩 قطع غيار من المخزن:</label>
             <div id="outPartRows"></div>
             <button class="btn btn-outline btn-small" onclick="addPartRow('outPartRows')">+ إضافة قطعة من المخزن</button>
         </div>
@@ -393,6 +393,8 @@
                 <option value="آجل">آجل (يُرحل كله لـ عليه دين)</option>
             </select>
         </div>
+        <div class="form-group"><label>الزبون يشوف إيه في الفاتورة</label>
+            <select id="outShow"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
         <button class="btn btn-success" onclick="saveJobOut()">اعتماد التسليم وحفظ الفاتورة ✅</button>
     </div>
     <div class="list-title">سجل الأعمال المسلمة:</div>
@@ -510,6 +512,8 @@
                     <option value="نقدي">نقدي (كاش)</option><option value="فودافون كاش">فودافون كاش</option><option value="إنستاباي">إنستاباي</option><option value="آجل">آجل (كله عليه دين)</option>
                 </select></div>
             <div class="form-group" id="salePaidGroup"><label>المدفوع الآن (الباقي يتسجل عليه دين)</label><input type="number" step="any" inputmode="decimal" id="salePaid" oninput="salePaidTouched = true"></div>
+            <div class="form-group"><label>الزبون يشوف إيه في الفاتورة</label>
+            <select id="saleShow"><option value="">الإجمالي بس</option><option value="1">سعر كل صنف والإجمالي</option></select></div>
             <button class="btn btn-success" onclick="saveSale()">حفظ البيع ✅</button>
         </div>
         <div class="list-title">سجل المبيعات:</div>
@@ -1293,8 +1297,8 @@ function printQuote(id) {
     const until = quoteUntil(q), cash = n => n ? fmt(n) : '-';
     printDoc('عرض سعر', `عرض سعر ${q.no} ${q.client}`,
         pdInfo([['رقم العرض', q.no], ['التاريخ', recDate(q)], ['العميل', q.client], ['ساري لحد', until && dmy(until)]])
-        + pdTable([['الصنف'], ['الكمية', 1], ...(q.show ? [['السعر', 1], ['الإجمالي', 1]] : [])], q.items.map(i => [i.desc, fq(i.qty), cash(i.price), cash(i.qty * i.price)]))
-        + pdEnd([q.notes, 'شكرًا لتعاملكم معنا'], (q.discount ? pdRow('قبل الخصم', fmt(q.total + q.discount) + ' ج') + pdRow('الخصم', fmt(q.discount) + ' ج') : '') + pdRow('الإجمالي', fmt(q.total) + ' ج', 'pd-net')));
+        + pdTable(q.show ? PD_PRICES : PD_PRICES.slice(0, 2), q.items.map(i => [i.desc, fq(i.qty), cash(i.price), cash(i.qty * i.price)]))
+        + pdEnd([q.notes, 'شكرًا لتعاملكم معنا'], pdDiscount(q) + pdRow('الإجمالي', fmt(q.total) + ' ج', 'pd-net')));
 }
 function quoteBox(q) {
     const inv = q.ref && db.deliveries.find(d => sameId(d.id, q.ref)), until = quoteUntil(q), late = until && isoDay(new Date()) > isoDay(new Date(until));
@@ -1370,6 +1374,7 @@ function quoteToInvoice(id) {
     document.getElementById('outPartsMode').value = q.items.some(i => partById(i.partId)) ? 'in' : 'add';
     document.getElementById('outDiscount').value = q.discount || 0;
     document.getElementById('outPaid').value = 0;
+    document.getElementById('outShow').value = q.show ? '1' : '';
     calcOutTotals();
     setOutQuote(q);
 }
@@ -1435,7 +1440,7 @@ function saveJobOut() {
     db.stock = db.stock.filter(s => s.qty > 0);
 
     const debtAmount = Math.max(0, netTotal - actualPaid);
-    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor });
+    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor, show: !!val('outShow') });
     inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.deliveries.unshift(inv);
     if (quote) quote.ref = inv.id;
@@ -1455,6 +1460,7 @@ function saveJobOut() {
     addOutRow();
     document.getElementById('outDiscount').value = '0';
     document.getElementById('outPaid').value = '0';
+    document.getElementById('outShow').value = '';
     refreshAll();
     let msg = `تم اعتماد الفاتورة #${inv.no} ✅`;
     if (rem > 0 && !quote) msg += `\n\nملحوظة: العدد المسلّم أكبر من رصيد العميل بالورشة بـ ${rem}.`;
@@ -1473,10 +1479,37 @@ function clientText(text, d) {
 // اللي العميل بيشوفه: مختصر، «لف ماتور، تركيب بلي، تركيب مروحة». من غير أسعار ولا مقاسات ولا كميات القطع
 function workLines(d) {
     const lines = d.items.map(i => (clientText(i.desc, d) || 'شغل') + (i.qty > 1 ? ` (${i.qty})` : ''));
-    // القطعة اللي مكتوبة بند باسمها (فاتورة من عرض سعر) ما تتكررش
-    const parts = [...new Set((d.parts || []).filter(p => !d.items.some(i => normAr(i.desc) === normAr(p.name))).map(pubName).filter(Boolean))].map(n => `تركيب ${n}`);
-    return [...lines, ...parts.filter(x => !lines.some(l => normAr(l).includes(normAr(x))))];
+    return [...lines, ...partLines(d, lines)];
 }
+// القطعة اللي مكتوبة أصلًا في البنود ما تتكررش
+function partLines(d, lines) {
+    const parts = (d.parts || []).filter(p => !d.items.some(i => normAr(i.desc) === normAr(p.name)));
+    return [...new Set(parts.map(pubName).filter(Boolean))].map(n => `تركيب ${n}`).filter(x => !lines.some(l => normAr(l).includes(normAr(x))));
+}
+/* لو صاحب الورشة اختار إن الزبون يشوف الأسعار (show): صفوف [الاسم، الكمية، السعر، الإجمالي].
+   مجموع الصفوف لازم يساوي الإجمالي قبل الخصم، فاللي سعره مش معروف لوحده بينزل في سطر مجمّع */
+const partPriceRow = x => { const t = x.qty * x.price; return [pubName(x) || shortName(x.name), qtyText(x), x.price ? fmt(x.price) : '-', t ? fmt(t) : '-']; };
+function invoicePriceRows(d) {
+    const parts = d.parts || [], gross = d.total + (Number(d.discount) || 0), near = (a, b) => Math.abs(a - b) < 0.02;
+    const sum = sumOf(d.items, i => i.qty * i.price), labor = d.labor ?? (parts.length ? sum : gross), priced = near(sum, labor);
+    const rows = d.items.map(i => [clientText(i.desc, d) || 'شغل', fq(i.qty), priced && i.price ? fmt(i.price) : '-', priced && i.price ? fmt(i.qty * i.price) : '-']);
+    if (!priced) rows.push(['سعر الشغل', '', '', fmt(labor)]);
+    const rest = gross - labor;
+    if (parts.length && rest > 0 && near(rest, partsValue(parts))) return [...rows, ...parts.map(partPriceRow)];
+    rows.push(...partLines(d, rows.map(x => x[0])).map(n => [n, '', '-', '-']));
+    if (rest > 0.02) rows.push(['قطع غيار', '', '', fmt(rest)]);
+    return rows;
+}
+const priceText = rows => rows.map(([n, q, p, t]) => `• ${n}` + (p && p !== '-' ? `\n   ${q} × ${p} = ${t} ج` : t && t !== '-' ? `: ${t} ج` : q && q !== '1' ? ` (${q})` : '')).join('\n');
+const discountText = o => o.show && o.discount > 0 ? `قبل الخصم: ${fmt(o.total + o.discount)} ج\nالخصم: ${fmt(o.discount)} ج\n` : '';
+// يبدّل اللي الزبون بيشوفه في فاتورة متسجلة
+function toggleShow(list, id) {
+    const o = db[list].find(x => sameId(x.id, id));
+    if (!o) return;
+    o.show = !o.show;
+    saveDB(); refreshAll();
+}
+const showBtn = (list, o) => `<button class="btn btn-outline btn-small" onclick="toggleShow('${list}', '${o.id}')">${o.show ? 'إخفاء سعر الأصناف 🙈' : 'إظهار سعر الأصناف 👁️'}</button>`;
 // بيع القطع: الاسم المختصر والعدد، والأنواع اللي ليها نفس الاسم بتتجمع
 function saleLines(x) {
     const m = new Map();
@@ -1488,8 +1521,8 @@ function invoiceMessage(d) {
     let m = `${msgHead(v ? 'زيارة ✅' : 'فاتورة تسليم ✅')}رقم ${v ? 'الزيارة' : 'الفاتورة'}: ${d.no || d.id}\nالعميل: ${d.client}\n`;
     if (v && d.phone) m += `التليفون: ${d.phone}\n`;
     if (v && d.place) m += `المكان: ${d.place}\n`;
-    m += `التاريخ: ${d.date}\n\nاللي اتعمل:\n${workLines(d).map(x => '• ' + x).join('\n')}\n\n`;
-    m += `الإجمالي: ${fmt(d.total)} ج\nالمدفوع: ${fmt(d.paid)} ج (${d.method})\n`;
+    m += `التاريخ: ${d.date}\n\nاللي اتعمل:\n${d.show ? priceText(invoicePriceRows(d)) : workLines(d).map(x => '• ' + x).join('\n')}\n\n`;
+    m += `${discountText(d)}الإجمالي: ${fmt(d.total)} ج\nالمدفوع: ${fmt(d.paid)} ج (${d.method})\n`;
     if (rem > 0) m += `${v ? 'الباقي' : 'باقي الفاتورة'}: ${fmt(rem)} ج\n`;
     if (debt > 0 && debt !== rem) m += `إجمالي المتبقي على حسابكم: ${fmt(debt)} ج\n`;
     if (!v) m += `المتبقي لكم بالورشة: ${clientStockText(d.client) || 'لا يوجد'}`;
@@ -1568,19 +1601,21 @@ const pdInfo = rows => `<div class="pd-info">${rows.filter(x => x[1]).map(([k, v
 const pdTable = (cols, rows) => `<table class="pd-table"><thead><tr><th class="c">م</th>${cols.map(([t, c]) => `<th${c ? ' class="c"' : ''}>${t}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((x, i) => `<tr><td class="c">${i + 1}</td>${cols.map(([, c], k) => `<td${c ? ' class="c"' : ''}>${esc(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const pdEnd = (notes, sums) => `<div class="pd-end"><div class="pd-notes">${notes.filter(Boolean).map(n => `<p>${esc(n)}</p>`).join('')}<div class="pd-sign">${pdSeal()}<div>التوقيع</div></div></div><div class="pd-sum">${sums}</div></div>`;
+const PD_PRICES = [['الصنف'], ['الكمية', 1], ['السعر', 1], ['الإجمالي', 1]];
+const pdDiscount = o => o.discount > 0 ? pdRow('قبل الخصم', fmt(o.total + o.discount) + ' ج') + pdRow('الخصم', fmt(o.discount) + ' ج') : '';
 function pdBill(o, cols, rows) {
     const rem = Math.max(0, o.total - o.paid), v = o.kind === 'visit';
     return pdInfo([[v ? 'رقم الزيارة' : 'رقم الفاتورة', o.no], ['التاريخ', recDate(o)], ['العميل', o.client === CASH_CLIENT ? '....................' : o.client], ['التليفون', v && o.phone], ['المكان', v && o.place]])
         + pdTable(cols, rows)
-        + pdEnd(['شكرًا لتعاملكم معنا'], pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-net') + pdRow('المدفوع', fmt(o.paid) + ' ج') + (rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''));
+        + pdEnd(['شكرًا لتعاملكم معنا'], (o.show ? pdDiscount(o) : '') + pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-net') + pdRow('المدفوع', fmt(o.paid) + ' ج') + (rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''));
 }
 function printInvoice(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
-    if (d) printDoc(d.kind === 'visit' ? 'زيارة' : 'فاتورة', `${d.kind === 'visit' ? 'زيارة' : 'فاتورة صيانة'} ${d.no || ''} ${d.client}`, pdBill(d, [['البيان']], workLines(d).map(x => [x])));
+    if (d) printDoc(d.kind === 'visit' ? 'زيارة' : 'فاتورة', `${d.kind === 'visit' ? 'زيارة' : 'فاتورة صيانة'} ${d.no || ''} ${d.client}`, d.show ? pdBill(d, PD_PRICES, invoicePriceRows(d)) : pdBill(d, [['البيان']], workLines(d).map(x => [x])));
 }
 function printSale(id) {
     const x = db.partSales.find(o => sameId(o.id, id));
-    if (x) printDoc('فاتورة', `فاتورة قطع غيار ${x.no}`, pdBill(x, [['الصنف'], ['الكمية', 1]], saleLines(x)));
+    if (x) printDoc('فاتورة', `فاتورة قطع غيار ${x.no}`, x.show ? pdBill(x, PD_PRICES, x.items.map(partPriceRow)) : pdBill(x, PD_PRICES.slice(0, 2), saleLines(x)));
 }
 
 /* ---- كشف حساب العميل ---- */
@@ -2443,6 +2478,7 @@ function deliveryBox(d) {
         <div class="flex-actions">
             <button class="btn btn-whatsapp btn-small" onclick="sendInvoice('${d.id}')">إرسال واتساب 💬</button>
             <button class="btn btn-outline btn-small" onclick="printInvoice('${d.id}')">طباعة / PDF 🖨️</button>
+            ${d.kind === 'visit' ? '' : showBtn('deliveries', d)}
             <button class="btn btn-outline btn-small" onclick="openInvParts('${d.id}')">${(d.parts || []).length ? 'تعديل القطع' : 'إضافة قطع'} 🔩</button>
             <button class="btn btn-del btn-small" onclick="deleteDelivery('${d.id}')">إلغاء 🗑️</button>
         </div>
@@ -2997,7 +3033,7 @@ function saveSale() {
     if (!confirmEnough(items)) return;
     if (name) ensureClient(name, phone);
     items.forEach(partOut);
-    const s = stamp({ client: name || CASH_CLIENT, phone, items, discount, total, paid, method });
+    const s = stamp({ client: name || CASH_CLIENT, phone, items, discount, total, paid, method, show: !!val('saleShow') });
     s.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.partSales.unshift(s);
     if (paid > 0) db.payments.unshift(stamp({ client: s.client, amount: paid, method, note: `بيع قطع غيار #${s.no}`, ref: s.id }));
@@ -3006,18 +3042,19 @@ function saveSale() {
     document.getElementById('saleRows').innerHTML = '';
     ['saleClient', 'salePhone'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('saleDiscount').value = '0';
+    document.getElementById('saleShow').value = '';
     salePaidTouched = false;
     refreshAll();
     const to = phone || db.clients[name];
     if (to && confirm(`تم حفظ البيع #${s.no} ✅\n\nتبعت الفاتورة للزبون على الواتساب دلوقتي؟`)) sendSale(s.id);
     else if (!to) alert(`تم حفظ البيع #${s.no} ✅`);
 }
-// رسالة الزبون: الأصناف والإجمالي بس، من غير سعر أي صنف
+// رسالة الزبون: الأصناف والإجمالي، وسعر كل صنف لو متحدد إنه يظهر
 function saleMessage(s) {
     const rem = Math.max(0, s.total - s.paid), debt = db.clients[s.client] !== undefined ? clientReceivable(s.client) : 0;
     let m = `${msgHead('فاتورة قطع غيار ✅')}رقم الفاتورة: ${s.no}\n${s.client === CASH_CLIENT ? '' : `العميل: ${s.client}\n`}التاريخ: ${s.date}\n\n`;
-    m += saleLines(s).map(x => `• ${x[0]} (${x[1]})`).join('\n');
-    m += `\n\nالإجمالي: ${fmt(s.total)} ج\nالمدفوع: ${fmt(s.paid)} ج (${s.method})`;
+    m += s.show ? priceText(s.items.map(partPriceRow)) : saleLines(s).map(x => `• ${x[0]} (${x[1]})`).join('\n');
+    m += `\n\n${discountText(s)}الإجمالي: ${fmt(s.total)} ج\nالمدفوع: ${fmt(s.paid)} ج (${s.method})`;
     if (rem > 0) m += `\nباقي الفاتورة: ${fmt(rem)} ج`;
     if (debt > 0 && debt !== rem) m += `\nإجمالي المتبقي على حسابكم: ${fmt(debt)} ج`;
     return m;
@@ -3045,6 +3082,7 @@ function saleBox(s) {
         <div class="flex-actions">
             ${s.phone || db.clients[s.client] ? `<button class="btn btn-whatsapp btn-small" onclick="sendSale('${s.id}')">إرسال واتساب 💬</button>` : ''}
             <button class="btn btn-outline btn-small" onclick="printSale('${s.id}')">طباعة / PDF 🖨️</button>
+            ${showBtn('partSales', s)}
             <button class="btn btn-del btn-small" onclick="deleteSale('${s.id}')">إلغاء 🗑️</button>
         </div>
     </div>`;
