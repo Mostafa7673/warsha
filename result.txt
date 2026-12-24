@@ -1,0 +1,59 @@
+android 14
+===== v10
+dlg هتتفتح صفحة «الوصول للإشعارات».&#10;دوّر على «الورشة» وفعّله، وبعدين ارجع للبرنامج.
+settings mCurrentFocus=Window{e91f3d9 u0 com.android.settings/com.android.settings.Settings$NotificationAccessSettingsActivity}
+after tap mCurrentFocus=Window{37d61f0 u0 com.android.settings/com.android.settings.SubSettings} ["الورشة","الورشة - رسايل الجروب","Allow notification access","Real-time","Ongoing communication from apps in use, navigation, phone calls, and more","Conversations","SMS, text messages, and other communications","Notifications","May ring or vibrate based on settings","Silent","Notifications that never make sound or vibrations","See all apps"]
+status {"listener":true,"battery":false,"last":0,"groups":[]}
+groups ["فريق الورشة"]
+PASS v10 group seen 
+PASS v10 message while app open 
+PASS v10 title with count 
+FAIL v10 old notification shape, client right 
+FAIL v10 message without number 
+PASS v10 other group ignored 
+PASS v10 message while app in background 
+PASS v10 message while app closed 
+Performing Streamed Install
+Success
+PASS v10 message after app update, before opening 
+PASS v10 message after app update 
+PASS v10 message while force-stopped 
+PASS v10 message after force stop 
+status {"listener":true,"battery":false,"last":1798128961035,"groups":["فريق الورشة","العيلة"]}
+PASS v10 no duplicates after reconnect [9,9]
+PASS v10 paste button 
+PASS v10 share to app 
+inbox ["النسر جاب 11 طلمبة => النسر / in","النسر جاب 8 طلمبة => النسر / in","النسر جاب 7 طلمبة => النسر / in","النسر جاب 6 طلمبة => النسر / in","النسر جاب 4 طلمبة => النسر / in","النسر جاب 3 طلمبة => النسر / in","تسليم 2 ماتور للنسر 700 => لنسر / out","النسر دفع 500 => النسر / cash","النسر جاب 5 ماتور مياه => النسر / in"]
+back 1 mCurrentFocus=Window{9306f41 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+FAIL v10 phone back returns to home 
+PASS v10 no JS errors []
+===== fix
+dlg هتتفتح صفحة «الوصول للإشعارات».&#10;دوّر على «الورشة» وفعّله، وبعدين ارجع للبرنامج.
+settings mCurrentFocus=Window{250da6e u0 com.android.settings/com.android.settings.Settings$NotificationAccessSettingsActivity}
+after tap mCurrentFocus=Window{49c8c53 u0 com.android.settings/com.android.settings.SubSettings} ["الورشة","الورشة - رسايل الجروب","Allow notification access","Real-time","Ongoing communication from apps in use, navigation, phone calls, and more","Conversations","SMS, text messages, and other communications","Notifications","May ring or vibrate based on settings","Silent","Notifications that never make sound or vibrations","See all apps"]
+status {"listener":true,"connected":true,"any":0,"sdk":34,"battery":false,"last":0,"groups":[]}
+groups ["فريق الورشة"]
+PASS fix group seen 
+PASS fix message while app open 
+PASS fix title with count 
+PASS fix old notification shape, client right 
+PASS fix message without number 
+PASS fix other group ignored 
+PASS fix message while app in background 
+PASS fix message while app closed 
+Performing Streamed Install
+Success
+PASS fix message after app update, before opening 
+PASS fix message after app update 
+PASS fix message while force-stopped 
+PASS fix message after force stop 
+status {"listener":true,"connected":true,"any":1798129018971,"sdk":34,"battery":false,"last":1798129074561,"groups":["فريق الورشة","العيلة"]}
+PASS fix no duplicates after reconnect [10,10]
+PASS fix paste button 
+PASS fix share to app 
+inbox ["النسر جاب 11 طلمبة => النسر / in","النسر جاب 8 طلمبة => النسر / in","النسر جاب 7 طلمبة => النسر / in","النسر جاب 6 طلمبة => النسر / in","النسر جاب 4 طلمبة => النسر / in","النسر جاب 3 طلمبة => النسر / in","جه ماتور من النسر => النسر / in","تسليم 2 ماتور للنسر 700 => النسر / out","النسر دفع 500 => النسر / cash","النسر جاب 5 ماتور مياه => النسر / in"]
+back 1 mCurrentFocus=Window{dddda39 u0 com.mostafa.warsha/com.mostafa.warsha.MainActivity}
+PASS fix phone back returns to home 
+PASS fix back from home exits 
+PASS fix no JS errors []
+FAILS 3
