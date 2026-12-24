@@ -138,7 +138,8 @@ public class WaListener extends NotificationListenerService {
     // يمنع التكرار: نفس المرسل ونفس الكلام ونفس وقت الإرسال الأصلي.
     // لو الموبايل ما بعتش وقت الإرسال: نفس الكلام خلال دقيقتين.
     private void add(SharedPreferences p, String group, String sender, String text, long sent, long posted) {
-        text = text.trim();
+        text = VoiceCore.clean(text);
+        sender = VoiceCore.clean(sender);
         if (text.isEmpty()) return;
         long now = System.currentTimeMillis();
         synchronized (LOCK) {
@@ -157,7 +158,7 @@ public class WaListener extends NotificationListenerService {
                 for (int i = Math.max(0, seen.length() - MAX_SEEN); i < seen.length(); i++) trimmed.put(seen.get(i));
 
                 p.edit().putString("seen", trimmed.toString()).putLong("last", now).apply();
-                if (isVoice(text)) VoiceBox.arrived(this, group, sender, sent > 0 ? sent : now, posted);
+                if (VoiceCore.isVoice(text)) VoiceBox.arrived(this, group, sender, sent > 0 ? sent : now, posted);
                 else enqueue(p, group, sender, sent > 0 ? sent : now, new JSONObject().put("text", text));
             } catch (Exception ignored) { }
         }
@@ -168,11 +169,6 @@ public class WaListener extends NotificationListenerService {
         q.put(o.put("id", Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 46656), 36))
                 .put("group", group).put("sender", sender).put("time", time));
         p.edit().putString("queue", q.toString()).apply();
-    }
-
-    // الواتساب بيكتب في إشعار الفويس: «🎤 رسالة صوتية (0:05)»
-    static boolean isVoice(String text) {
-        return text.startsWith("\uD83C\uDFA4") || text.matches("(?is)^(voice message|رسالة صوتية|رساله صوتيه)\\b.*") && text.length() < 40;
     }
 
     static void addVoice(Context c, String group, String sender, long time, String uri, String text, String error) {

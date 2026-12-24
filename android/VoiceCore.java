@@ -26,6 +26,22 @@ class VoiceCore {
     private static final int LAYERS = 4, HEADS = 4, CTX = 1024, HEAD_DIM = 128;
     private static final int MAX_PIECE = 28 * RATE;
 
+    // الواتساب العربي بيحط علامات اتجاه مخفية في أول الكلام
+    static String clean(String s) {
+        return s.replaceAll("[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]", "").trim();
+    }
+
+    // إشعار الفويس: «🎤 رسالة صوتية (0:05)». الصيغة بتختلف حسب اللغة والنسخة، فبنقبل كذا شكل
+    static boolean isVoice(String raw) {
+        String t = clean(raw).toLowerCase(java.util.Locale.ROOT).replace('ة', 'ه');
+        if (t.length() > 60) return false;
+        boolean mic = t.startsWith("\uD83C\uDFA4") || t.startsWith("\uD83C\uDF99");
+        boolean length = t.matches("(?s).*\\(?[0-9٠-٩]{1,2}:[0-9٠-٩]{2}\\)?$");
+        boolean label = t.matches("(?s)^\\P{L}*(voice (message|note)|رساله صوتيه|ملاحظه صوتيه|مقطع صوتي|تسجيل صوتي)(?!\\p{L}).*");
+        String rest = t.replaceAll("\\P{L}", "");
+        return mic && (length || label || rest.isEmpty()) || label && (length || rest.matches("voicemessage|voicenote|رسالهصوتيه|ملاحظهصوتيه|مقطعصوتي|تسجيلصوتي"));
+    }
+
     private final File dir;
     private final String[] words;
     private final long[] prompt;
