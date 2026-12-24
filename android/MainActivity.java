@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         current = new WeakReference<>(this);
+        if (listenerEnabled() && !WaListener.connected) WaListener.rebind(this);
         pullWa();
         if (web != null && pageReady) web.evaluateJavascript("window.waAutoRefresh && window.waAutoRefresh()", null);
     }
@@ -281,8 +282,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (web == null || !pageReady) { super.onBackPressed(); return; }
+        web.evaluateJavascript("!!(window.onAndroidBack && window.onAndroidBack())", handled -> {
+            if (!"true".equals(handled)) MainActivity.super.onBackPressed();
+        });
     }
 
     // ======================= جوجل درايف =======================
@@ -436,11 +439,26 @@ public class MainActivity extends Activity {
                 PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                 JSONObject o = new JSONObject();
                 o.put("listener", listenerEnabled());
+                o.put("connected", WaListener.connected);
+                o.put("any", p.getLong("any", 0));
+                o.put("sdk", android.os.Build.VERSION.SDK_INT);
                 o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
                 o.put("last", p.getLong("last", 0));
                 o.put("groups", new JSONArray(p.getString("groups", "[]")));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void waAutoRebind() { WaListener.rebind(MainActivity.this); }
+
+        // أندرويد 13 وأحدث بيقفل «الوصول للإشعارات» للبرامج اللي من بره المتجر لحد ما يتسمح بيها من هنا
+        @JavascriptInterface
+        public void openAppInfo() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "افتح الإعدادات ← التطبيقات ← الورشة", Toast.LENGTH_LONG).show(); }
+            });
         }
 
         @JavascriptInterface

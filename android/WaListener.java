@@ -1,6 +1,7 @@
 package com.mostafa.warsha;
 
 import android.app.Notification;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -20,6 +21,33 @@ public class WaListener extends NotificationListenerService {
     static final String PREFS = "wa_auto";
     private static final Object LOCK = new Object();
     private static final int MAX_SEEN = 600;
+    static volatile boolean connected = false;
+
+    // الاتصال بيقطع أحياناً بعد تحديث البرنامج أو توفير البطارية: نرجّعه، ونقرا الإشعارات اللي لسه ظاهرة
+    @Override
+    public void onListenerConnected() {
+        connected = true;
+        try {
+            StatusBarNotification[] active = getActiveNotifications();
+            if (active != null) for (StatusBarNotification sbn : active) onNotificationPosted(sbn);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        connected = false;
+        rebind(this);
+    }
+
+    @Override
+    public void onDestroy() {
+        connected = false;
+        super.onDestroy();
+    }
+
+    static void rebind(Context c) {
+        try { requestRebind(new ComponentName(c, WaListener.class)); } catch (Exception ignored) { }
+    }
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
@@ -27,6 +55,7 @@ public class WaListener extends NotificationListenerService {
             String pkg = sbn.getPackageName();
             if (!"com.whatsapp".equals(pkg) && !"com.whatsapp.w4b".equals(pkg)) return;
             SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            p.edit().putLong("any", System.currentTimeMillis()).apply();
             Notification n = sbn.getNotification();
             if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
             Bundle ex = n.extras;

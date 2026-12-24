@@ -926,6 +926,13 @@ function goBack() {
     } else goHome();
 }
 
+// زر الرجوع بتاع الموبايل: يرجع شاشة، ومن الرئيسية يخرج
+window.onAndroidBack = function () {
+    if (!currentScreen) return false;
+    goBack();
+    return true;
+};
+
 function sendWhatsApp(phone, message) {
     phone = String(phone || '');
     if (!phone) { alert('لا يوجد رقم هاتف مسجل لهذا العميل. ضيفه من شاشة العملاء.'); return; }
@@ -1634,7 +1641,7 @@ const normAr = s => toEnDigits(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, '�
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const W_IN = ['دخول', 'دخل', 'داخل', 'استلام', 'استلمت', 'استلمنا', 'جاب', 'جابلنا', 'جابلي', 'جه', 'جاله', 'جالنا', 'وصل', 'وصلنا', 'وصلت', 'نزل', 'نزلنا', 'بعت', 'بعتلنا'];
-const W_OUT = ['خروج', 'خرج', 'خارج', 'تسليم', 'سلمت', 'سلمنا', 'سلم', 'اتسلم', 'اتسلمو', 'اتسلموا', 'لف', 'صيانه', 'صيانة'];
+const W_OUT = ['خروج', 'خرج', 'خارج', 'تسليم', 'سلمت', 'سلمنا', 'سلم', 'اتسلم', 'اتسلمو', 'اتسلموا', 'لف', 'صيانه', 'صيانة', 'تركيب', 'تصليح', 'خد', 'اخد', 'أخد'];
 const W_CASH = ['تحصيل', 'حصلت', 'حصلنا', 'قبض', 'قبضت', 'قبضنا', 'فلوس', 'دفع', 'دفعلي', 'دفعلنا', 'نقدي', 'نقدا', 'كاش'];
 const W_FILL = ['من', 'لـ', 'للـ', 'ل', 'عند', 'بتاع', 'بتوع', 'حساب', 'النهارده', 'النهاردة', 'اليوم', 'انهارده', 'عدد', 'فيه', 'في'];
 const wordIndex = (text, words) => {
@@ -1662,7 +1669,11 @@ function splitWaMessages(raw) {
 function findKnownClient(text) {
     const t = ' ' + normAr(text) + ' ';
     const names = allClientNames().filter(n => n && n.length > 1).sort((a, b) => b.length - a.length);
-    return names.find(n => new RegExp('(^|\\s|ل|لـ)' + escRe(normAr(n)) + '(?=\\s|$|[،,.])').test(t)) || '';
+    return names.find(n => new RegExp('(^|\\s|ل|لـ)' + nameRe(normAr(n)) + '(?=\\s|$|[،,.])').test(t)) || '';
+}
+// «النسر» بتتكتب «للنسر» بعد اللام
+function nameRe(name) {
+    return /^ال./.test(name) ? `(?:${escRe(name)}|لل${escRe(name.slice(2))})` : escRe(name);
 }
 
 function extractClient(body) {
@@ -1674,9 +1685,10 @@ function extractClient(body) {
     const vm = flat.match(new RegExp('^(.{2,30}?)\\s+(?:' + verbs.map(escRe).join('|') + ')(?=\\s|$)'));
     if (vm && !/\d/.test(vm[1]) && wordIndex(vm[1], verbs) < 0) return vm[1].trim();
     // «من اجريتاج» / «لـ اجريتاج» / «عند النسر»
-    const pm = flat.match(/(?:^|\s)(?:من|لـ|للـ|ل|عند|حساب)\s*([^\d\s،,.][^\d،,.]*?)(?=\s+(?:في|بـ|ب|و|بمبلغ|نقدي|نقدا|كاش)(?:\s|$)|\s*\d|[،,.]|$)/);
+    const pm = flat.match(/(?:^|\s)(?:من|لـ|للـ|ل|عند|حساب)\s*([^\d\s،,.][^\d،,.]*?)(?=\s+(?:في|بـ|ب|و|بمبلغ|نقدي|نقدا|كاش|ماتور|ماتورين|موتور|موتورين|مواتير|لف)(?:\s|$)|\s*\d|[،,.]|$)/);
     if (pm) {
-        const name = stripWords(pm[1], [...W_FILL, ...W_IN, ...W_OUT, ...W_CASH]).replace(/\s+/g, ' ').trim();
+        const word = /(?:^|\s)لل[^\sـ]/.test(pm[0]) ? 'ا' + pm[1] : pm[1];
+        const name = stripWords(word, [...W_FILL, ...W_IN, ...W_OUT, ...W_CASH]).replace(/\s+/g, ' ').trim();
         if (name && !/^(ماتور|موتور|مواتير)/.test(name)) return name;
     }
     // سطر لوحده من غير أرقام ولا كلمات حركة = اسم العميل
@@ -1698,6 +1710,7 @@ function extractItems(text) {
     segs.forEach(seg => {
         seg = seg.replace(/^و\s*/, '');
         let qty = 1, name = seg;
+        seg = seg.replace(/(^|\s)(ماتور|موتور)ين(?=\s|$)/, (x, sp) => /\d/.test(seg) ? sp + 'ماتور' : '2 ماتور');
         let m = seg.match(/^(\d+)\s*(.*)$/);
         if (m) { qty = Number(m[1]); name = m[2]; }
         else if ((m = seg.match(/^(.*?)\s*(?:عدد|×|x|\*)\s*(\d+)$/))) { name = m[1]; qty = Number(m[2]); }
@@ -1720,9 +1733,9 @@ function parseOne(body) {
 
     const client = extractClient(body);
     let rest = body;
-    if (client) rest = rest.replace(new RegExp('(?:(?:من|لـ|للـ|ل|عند|حساب)\\s*)?' + escRe(client), 'g'), ' ');
+    if (client) rest = rest.replace(new RegExp('(?:(?:من|لـ|للـ|ل|عند|حساب)\\s*)?' + nameRe(client), 'g'), ' ');
     else { const k = findKnownClient(body); if (k) rest = rest.split(k).join(' '); }
-    rest = stripWords(rest, [...W_IN, ...W_OUT.filter(w => !['لف', 'صيانه', 'صيانة'].includes(w)), 'عليه', 'له', 'دين']).replace(/[ \t]+/g, ' ').trim();
+    rest = stripWords(rest, [...W_IN, ...W_OUT.filter(w => !['لف', 'صيانه', 'صيانة', 'تركيب', 'تصليح'].includes(w)), 'عليه', 'له', 'دين']).replace(/[ \t]+/g, ' ').trim();
 
     const r = { type, client, items: [], details: '', qty: 1, amount: 0, paid: 0 };
     if (type === 'in') {
@@ -3168,12 +3181,19 @@ setTimeout(() => {
 const hasWaAuto = () => !!(window.AndroidApp && AndroidApp.waAutoGetQueue);
 const waAutoCfg = () => (db.meta.waAuto = db.meta.waAuto || { enabled: false, group: '', mode: 'review' });
 
-// رسالة فيها حركة؟ (فيها رقم + كلمة حركة أو ماتور) — «تمام يا معلم» تتجاهل
+// رسالة واضحة إنها حركة؟ (فيها رقم + كلمة حركة أو ماتور) — دي بس اللي تتسجل لوحدها
+const W_MOTOR = /ماتور|موتور|مواتير|طلمب/;
 function isWaTransaction(text) {
     const t = toEnDigits(text);
     if (/عليه\s*(?:دين|فلوس|\d)|له\s*(?:دين|فلوس)/.test(t)) return true;
     if (!/\d/.test(t)) return false;
-    return /ماتور|موتور|مواتير|طلمب/.test(t) || wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0;
+    return W_MOTOR.test(t) || wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0;
+}
+// رسالة ممكن تكون حركة: من غير رقم («جه ماتور من النسر»)، أو فيها اسم عميل ورقم. دي بتتعرض عليه دايماً
+function maybeWaTransaction(text) {
+    const t = toEnDigits(text), known = findKnownClient(text);
+    if (/\d/.test(t)) return !!known || /جنيه/.test(t);
+    return wordIndex(t, [...W_IN, ...W_OUT, ...W_CASH]) >= 0 && (W_MOTOR.test(t) || !!known);
 }
 function workerFromSender(sender) {
     const s = normAr(sender || '');
@@ -3209,20 +3229,24 @@ window.waAutoPull = function () {
     const cfg = waAutoCfg();
     db.waInbox = db.waInbox || [];
     db.waAutoLog = db.waAutoLog || [];
-    let added = 0, recorded = 0;
+    let added = 0, recorded = 0, skipped = 0;
     list.forEach(m => {
-        if (!isWaTransaction(m.text)) return;
+        const sure = isWaTransaction(m.text);
+        if (!sure && !maybeWaTransaction(m.text)) {
+            db.waSkipped = [{ id: m.id, sender: m.sender, text: m.text, time: m.time }, ...(db.waSkipped || [])].slice(0, 15);
+            skipped++; return;
+        }
         const rec = buildWaRecord(m);
         const item = { id: m.id, sender: m.sender, text: m.text, time: m.time, rec };
         // تتسجل لوحدها بس لو اختار كده، ولقينا اسم العميل
-        if (cfg.mode === 'auto' && rec.client) {
+        if (sure && cfg.mode === 'auto' && rec.client) {
             const undo = applyWa(rec, true);
             if (undo) { db.waAutoLog.unshift({ ...item, undo, at: Date.now() }); recorded++; return; }
         }
         db.waInbox.unshift(item); added++;
     });
     db.waAutoLog = db.waAutoLog.slice(0, 60);
-    if (!added && !recorded) return;
+    if (!added && !recorded && !skipped) return;
     saveDB(); refreshAll(); renderWaInbox();
 };
 window.waAutoRefresh = function () { renderWaAutoBox(); };
@@ -3248,6 +3272,15 @@ function waInboxEdit(id) {
     waEditingInbox = id;
     document.getElementById('waPreview').scrollIntoView({ behavior: 'smooth' });
 }
+// رسالة البرنامج عدّاها: يحطها في المستنية عشان تتراجع وتتعتمد
+function waSkippedUse(id) {
+    const m = (db.waSkipped || []).find(x => x.id === id);
+    if (!m) return;
+    db.waSkipped = db.waSkipped.filter(x => x.id !== id);
+    db.waInbox = [{ ...m, rec: buildWaRecord(m) }, ...(db.waInbox || [])];
+    saveDB(); renderWaInbox();
+    waInboxEdit(id);
+}
 function waAutoUndo(id) {
     const it = (db.waAutoLog || []).find(x => x.id === id);
     if (!it) return;
@@ -3261,8 +3294,8 @@ function renderWaInbox() {
     updateWaBadge();
     const box = document.getElementById('waInboxBox');
     if (!box) return;
-    const inbox = db.waInbox || [], log = (db.waAutoLog || []).slice(0, 15);
-    if (!inbox.length && !log.length) { box.style.display = 'none'; return; }
+    const inbox = db.waInbox || [], log = (db.waAutoLog || []).slice(0, 15), skipped = db.waSkipped || [];
+    if (!inbox.length && !log.length && !skipped.length) { box.style.display = 'none'; return; }
     box.style.display = 'block';
     let html = '';
     if (inbox.length) {
@@ -3284,6 +3317,13 @@ function renderWaInbox() {
             <div><div style="font-weight:700">${esc(waRecordSummary(it.rec))} — ${esc(it.rec.client)}</div>
             <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.at))}</div></div>
             <button class="btn btn-del btn-small" onclick="waAutoUndo('${esc(it.id)}')">تراجع</button></div>`).join('');
+    }
+    if (skipped.length) {
+        html += `<details style="margin-top:${inbox.length || log.length ? '14px' : '0'}"><summary class="muted">رسايل اتقرت ومفيهاش شغل (${skipped.length})</summary>`;
+        html += skipped.map(it => `<div class="item-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px;">
+            <div><div style="white-space:pre-wrap">${esc(it.text)}</div>
+            <div class="muted">${esc(it.sender || '')} · ${esc(fmtDateTime(it.time))}</div></div>
+            <button class="btn btn-outline btn-small" onclick="waSkippedUse('${esc(it.id)}')">سجّلها</button></div>`).join('') + '</details>';
     }
     box.innerHTML = html;
 }
@@ -3327,16 +3367,20 @@ function renderWaAutoBox() {
     if (!hasWaAuto()) { box.style.display = 'none'; return; }
     box.style.display = 'block';
     const c = waAutoCfg(), st = waAutoStatus();
-    const ok = c.enabled && st.listener && c.group;
+    const ok = c.enabled && st.listener && st.connected !== false && c.group;
     let html = `<h3>🤖 رسايل الجروب أوتوماتيك</h3>
         <div class="muted" style="line-height:1.6; margin-bottom:8px">البرنامج بيقرا رسايل جروب الفريق من إشعارات الواتساب ويحلّلها لوحده. لو مش شغالة كويس على موبايلك، اقفلها وكمّل بزرار «لصق الرسالة».</div>
         <button class="btn ${c.enabled ? 'btn-del' : 'btn-success'}" onclick="waAutoToggle()">${c.enabled ? 'إيقاف ⏸️' : 'تشغيل ▶️'}</button>`;
     if (c.enabled) {
         html += `<div class="item-box" style="padding:8px 12px; margin-top:8px">
             <div>${st.listener ? '✅' : '❌'} الوصول للإشعارات ${st.listener ? '' : `<button class="contact-btn" onclick="AndroidApp.openNotificationAccess()">تفعيل</button>`}</div>
+            ${!st.listener && st.sdk >= 33 && AndroidApp.openAppInfo ? `<div class="wa-note" style="margin:6px 0">لو «الورشة» باهتة ومش راضية تتفعّل، أو ظهرتلك «إعداد مقيّد»:<br>1. دوس على «الورشة» الباهتة مرة وارجع هنا.<br>2. دوس <button class="contact-btn" onclick="AndroidApp.openAppInfo()">معلومات التطبيق</button><br>3. دوس على ⋮ فوق، واختار «السماح بالإعدادات المقيّدة».<br>4. ارجع ودوس «تفعيل» تاني.</div>` : ''}
+            ${st.listener && st.connected === false ? `<div>❌ خدمة القراية واقفة <button class="contact-btn" onclick="AndroidApp.waAutoRebind(); setTimeout(renderWaAutoBox, 1500)">شغّلها تاني</button></div><div class="muted">لو فضلت واقفة: اقفل «الورشة» من صفحة الوصول للإشعارات وافتحها تاني.</div>` : ''}
             <div>${st.battery ? '✅' : '⚠️'} مستثنى من توفير البطارية ${st.battery ? '' : `<button class="contact-btn" onclick="AndroidApp.openBatterySettings()">استثناء</button>`}</div>
             <div>${c.group ? '✅' : '❌'} الجروب: <strong>${esc(c.group || 'لسه ما اتحددش')}</strong></div>
-            <div class="muted">${st.last ? 'آخر رسالة وصلت من الجروب: ' + esc(fmtDateTime(st.last)) : 'لسه ما وصلش رسايل'}</div>
+            <div class="muted">${st.last ? 'آخر رسالة وصلت من الجروب: ' + esc(fmtDateTime(st.last)) : 'لسه ما وصلش رسايل من الجروب'}</div>
+            ${st.any !== undefined ? `<div class="muted">${st.any ? 'آخر إشعار واتساب البرنامج شافه: ' + esc(fmtDateTime(st.any)) : 'البرنامج لسه ما شافش أي إشعار من الواتساب'}</div>` : ''}
+            <div class="muted" style="line-height:1.6">بيقرا الرسايل اللي بيظهر لها إشعار على الموبايل ده بس. يعني إشعارات الجروب ما تكونش مكتومة، والرسالة اللي تتبعت من الموبايل ده نفسه مش بتتقرا.</div>
         </div>
         <div class="form-group" style="margin-top:8px"><label>اسم جروب الفريق (زي ما هو في الواتساب):</label>
             <div style="display:flex; gap:6px;"><input type="text" id="waAutoGroupInput" value="${esc(c.group || '')}" placeholder="مثال: فريق الورشة">
