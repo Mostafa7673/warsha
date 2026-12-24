@@ -1,0 +1,3 @@
+package com.mostafa.warsha;
+public class V{public static void main(String[] a){String[] y={"🎤 Voice message (0:05)","🎤 رسالة صوتية (0:05)","\u200f🎤 رسالة صوتية (0:05)","\u200e🎤\u200f رسالة صوتية (٠:٠٥)","🎤 0:07","🎤","🎙️ Voice message","رسالة صوتية","\u200fرسالة صوتية (1:12)","Voice message (0:03)","🎤 ملاحظة صوتية"},n={"النسر جاب 5 ماتور مياه","النسر بعت رسالة صوتية امبارح","رسالة صوتية من النسر جاب 5 ماتور","المعاد 10:30","🎤 النسر جاب 5 مايك","Photo","📷 صورة"};int f=0;
+for(String s:y)if(!VoiceCore.isVoice(s)){f++;System.out.println("MISS "+s);}for(String s:n)if(VoiceCore.isVoice(s)){f++;System.out.println("WRONG "+s);}System.out.println((y.length+n.length-f)+"/"+(y.length+n.length)+" clean="+VoiceCore.clean("\u200fالنسر دفع 500\u200e").length());System.exit(f);}}

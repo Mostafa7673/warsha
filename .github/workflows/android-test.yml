@@ -41,6 +41,9 @@ jobs:
           export KEYSTORE_PATH=/tmp/t.jks
           (cd android && gradle assembleRelease --no-daemon -q)
           cp android/app/build/outputs/apk/release/app-release.apk ../fix.apk
+          (cd android && ABIS=arm64-v8a,armeabi-v7a gradle assembleRelease --no-daemon -q)
+          B=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); F=android/app/build/outputs/apk/release/app-release.apk
+          ls -la $F; unzip -lv $F | grep -E "\.so|index.html"; $B/aapt2 dump badging $F | grep -E "package|sdk|native|uses-permission"; $B/zipalign -c -P 16 4 $F && echo ALIGN_OK; $B/apksigner verify --print-certs $F | head -2
           cd ../fake; T=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1); J=$ANDROID_HOME/platforms/android-34/android.jar
           mkdir o; javac --release 11 -cp $J -d o src/com/whatsapp/*.java; $T/d8 --lib $J --output . o/com/whatsapp/*.class
           $T/aapt2 link -I $J --manifest AndroidManifest.xml -o f.apk; zip -q f.apk classes.dex; $T/zipalign 4 f.apk fa.apk
@@ -50,6 +53,20 @@ jobs:
           name: apks
           path: "*.apk"
           retention-days: 1
+  arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Voice on ARM
+        run: |
+          uname -m; lscpu | grep "Model name"; sudo apt-get install -y -q ffmpeg > /dev/null
+          curl -fsS -o ort.jar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.24.3/onnxruntime-1.24.3.jar
+          git clone -q --depth 1 -b voice-1 https://github.com/${{ github.repository }} v
+          mkdir model; cat v/encoder.onnx.* > model/encoder.onnx; cat v/decoder.onnx.* > model/decoder.onnx; cp v/tokens.txt model/
+          for i in 1 2 3 4; do ffmpeg -v error -y -i voice/w$i.ogg -ac 1 -ar 48000 -f s16le w$i.pcm; done
+          javac -encoding UTF-8 -cp ort.jar -d o src/android/VoiceCore.java arm/*.java
+          J="java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp o:ort.jar com.mostafa.warsha"
+          $J.V; $J.T w1.pcm w2.pcm w3.pcm w4.pcm; echo "== two cores"; taskset -c 0,1 $J.T w1.pcm w4.pcm
   test:
     needs: build
     runs-on: ubuntu-latest
