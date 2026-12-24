@@ -46,8 +46,8 @@ const recs=()=>ev(`(db.waInbox||[]).map(x=>[x.voice?'V':'T',x.text,x.rec?x.rec.t
  await until(()=>ev('typeof db!=="undefined"'),30);
  await ev(`db.clients={'النسر':'01000000001','أحمد عوض':'01000000002'};waAutoCfg().enabled=true;waAutoCfg().group=${JSON.stringify(G)};saveDB();waAutoSync()`);sh(`cmd notification allow_listener ${L}`);await sleep(2000);
  await ev(`openScreen('waScreen','جروب')`);await sleep(800);log('voice',await vs());shot('1-start');
- await tap(btn('#voiceBox','نزّل ملف'));log('dlg',await dialog('تمام')||await dialog('آه')||dump().filter(x=>/Button/.test(x.cls)).map(x=>x.text));await sleep(3000);shot('2-download');
- const dl=await until(async()=>(await vs()).model,240);ok(dl,'voice file downloaded',dl);
+ await tap(btn('#voiceBox','نزّل ملف'));log('dlg',await dialog('أيوه'));await sleep(3000);shot('2-download');
+ const dl=await until(async()=>(await vs()).model,240);ok(dl,'voice file downloaded',dl);if(!dl)throw Error('no model '+JSON.stringify(await vs()));
  await tap(btn('#voiceBox','فولدر'));log('dlg',await dialog('تمام'));await sleep(3000);shot('3-picker');log('picker',dump().map(x=>x.text).filter(Boolean).slice(0,12));
  log('use',await press(/use this folder|استخدام/i));shot('4-allow');log('allow',await press(/^(allow|سماح)$/i));await sleep(1500);
  ok((await vs()).folder,'folder allowed');ok(await ev(`JSON.parse(AndroidApp.voiceList()).length===1`),'voice listed');await sleep(500);await ev(`document.getElementById('voiceBox').scrollIntoView()`);await sleep(700);shot('5-list');
