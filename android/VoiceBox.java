@@ -94,7 +94,10 @@ class VoiceBox {
             String error = "";
             try {
                 long total = total(null), done = 0;
-                if (dir(c).getUsableSpace() < total + 100000000L) throw new Exception("no_space");
+                long have = 0;
+                File[] now = dir(c).listFiles();
+                if (now != null) for (File f : now) have += f.length();
+                if (dir(c).getUsableSpace() < total - have + 100000000L) throw new Exception("no_space");
                 long joined = 0;
                 for (String[] f : PARTS) {
                     String name = target(f[0]);
@@ -132,6 +135,7 @@ class VoiceBox {
             HttpURLConnection h = (HttpURLConnection) new URL(MODEL_URL + name).openConnection();
             h.setConnectTimeout(20000);
             h.setReadTimeout(30000);
+            h.setRequestProperty("Accept-Encoding", "identity");
             long have = part.length();
             if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
             int code = h.getResponseCode();
