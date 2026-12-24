@@ -95,10 +95,11 @@ jobs:
         run: |
           R=https://github.com/${{ github.repository }}/releases/download
           curl -fsSL -o old.apk $R/v10/warsha.apk
+          curl -fsSL -o new.apk $R/v11/warsha.apk
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          timeout 900 node ci/voice.js
+          timeout 900 node ci/test.js
       - name: Save results
         if: always()
         run: |

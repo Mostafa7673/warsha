@@ -37,7 +37,7 @@ const backToApp=async()=>{sh(`am start -n ${PK}/.MainActivity`);await sleep(1500
  // التحديث فوقها
  const ins=adb('install','-r','new.apk');ok(ins.includes('Success'),'update installs over old');top0=null;await launch();
  const n=await DB();const same=Object.keys(a).every(k=>JSON.stringify(a[k])===JSON.stringify(n[k]));ok(same,'old data identical after update',{deliveries:n.deliveries.length,debts:n.debts.length,clients:Object.keys(n.clients).length,stock:n.stock.length});
- ok(await ev(`db.parts.length===0&&document.getElementById('headerTitle').innerText.includes('مركز أغا')`),'new version running');shot('2-new-home');
+ ok(await ev(`typeof spokenNumbers==='function'&&db.parts.length===0&&document.getElementById('headerTitle').innerText.includes('مركز أغا')`),'new version running');shot('2-new-home');
  // مخزن
  await ev(`openParts('stock')`);for(const [nm,u,q,c,s] of [['سلك لف 0.70','كيلو',10,400,480],['بلي 6205','قطعة',20,60,90],['مروحة 2 حصان','قطعة',5,80,120]]){await tap(`document.getElementById('partFormBtn')`);await set('#pfName',nm);await set('#pfUnit',u);await set('#pfQty',q);await set('#pfCost',c);await set('#pfSell',s);await tap(btn('#partForm','حفظ الصنف'))}
  ok((await DB()).parts.length===3,'parts added');await sleep(500);shot('3-parts');
