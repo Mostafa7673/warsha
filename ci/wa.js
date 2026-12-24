@@ -35,14 +35,15 @@ const L=PK+'/'+PK+'.WaListener';
 async function run(tag,apk){
  log('=====',tag);sh(`pm uninstall ${PK}`);adb('install',apk);sh(`pm grant ${PK} android.permission.READ_CONTACTS`);sh('logcat -c');top0=null;await launch();
  const sdk=+sh('getprop ro.build.version.sdk');
- await ev(`db.clients['النسر']='01000000001';saveDB();openScreen('waScreen','جروب')`);await sleep(500);
+ await ev(`db.clients['النسر']='01000000001';saveDB();openScreen('waScreen','جروب')`);await sleep(500);shot(tag+'-0-group');
+ await ev(`openScreen('settingsScreen','جروب')`);await sleep(500);
  if(sdk>=33){sh(`appops set ${PK} ACCESS_RESTRICTED_SETTINGS deny`)}
  await tap(btn('#waAutoBox','تشغيل'));log('dlg',await dialog('تمام'));await sleep(2500);shot(tag+'-1-access');log('settings',focus());
  const row=dump().find(x=>/الورشة/.test(x.text));if(row){tapN(row);await sleep(2500);shot(tag+'-2-tap');log('after tap',focus(),dump().map(x=>x.text).filter(Boolean).slice(0,14))}
  sh('input keyevent 4');await sleep(800);await backToApp();sh('input keyevent 0');await ev('renderWaAutoBox()');await sleep(800);await ev(`document.getElementById('waAutoBox').scrollIntoView()`);await sleep(400);shot(tag+'-3-noaccess');
  sh(`appops set ${PK} ACCESS_RESTRICTED_SETTINGS allow`);sh(`cmd notification allow_listener ${L}`);await sleep(2500);log('status',await st());
  post('اهلا',{});await sleep(2000);const s1=await st();log('groups',s1.groups);ok(s1.groups.includes(G),tag+' group seen');
- await ev(`waAutoSetGroup(${JSON.stringify(G)})`);
+ shot(tag+'-3b-allowed');await ev(`waAutoSetGroup(${JSON.stringify(G)})`);
  post('النسر جاب 5 ماتور مياه');await sleep(2500);ok(await has('النسر جاب 5'),tag+' message while app open');
  post('النسر دفع 500',{g:G+' (3 messages)'});await sleep(2000);ok(await has('النسر دفع 500'),tag+' title with count');
  post('تسليم 2 ماتور للنسر 700',{old:1});await sleep(2000);ok(await has('تسليم 2 ماتور للنسر 700 => النسر'),tag+' old notification shape, client right');
@@ -54,6 +55,10 @@ async function run(tag,apk){
  post('النسر جاب 7 طلمبة');await sleep(2500);ok(await has('النسر جاب 7'),tag+' message after app update');
  ws.close();sh(`am force-stop ${PK}`);await sleep(1500);post('النسر جاب 8 طلمبة');await sleep(1500);await launch();await sleep(3500);ok(await has('النسر جاب 8'),tag+' message while force-stopped');
  post('النسر جاب 11 طلمبة');await sleep(2500);ok(await has('النسر جاب 11'),tag+' message after force stop');log('status',await st());
+ await ev(`openScreen('settingsScreen','جروب');document.getElementById('waAutoBox').scrollIntoView()`);await sleep(600);shot(tag+'-5-ok');
+ await ev(`openScreen('waScreen','جروب')`);await sleep(400);await ev(`document.getElementById('waInput').value='النسر جاب 12 ماتور';document.getElementById('waInput').select()`);await cdp('Runtime.evaluate',{expression:`document.execCommand('copy');document.getElementById('waInput').value=''`,userGesture:true});
+ await tap(btn('#waScreen','لصق الرسالة'));await sleep(1000);ok(await ev(`document.getElementById('waClient').value==='النسر'&&document.querySelector('.wa-item-qty').value==='12'`),tag+' paste button');
+ sh(`am start -a android.intent.action.SEND -t text/plain -n ${PK}/.MainActivity --es android.intent.extra.TEXT 'النسر جاب 13 ماتور'`);await sleep(2500);ok(await ev(`document.querySelector('.wa-item-qty').value==='13'`),tag+' share to app');
  await ev(`openScreen('waScreen','جروب')`);await sleep(600);shot(tag+'-4-screen');log('inbox',await inbox());
  sh('input keyevent 4');await sleep(1200);log('back 1',focus());const h=focus().includes(PK)&&await ev('!currentScreen');ok(h,tag+' phone back returns to home');
  if(h){sh('input keyevent 4');await sleep(1500);ok(!focus().includes(PK),tag+' back from home exits')}

@@ -724,6 +724,7 @@
 
 <!-- ======================= الواتساب ======================= -->
 <div id="waScreen" class="screen">
+    <div class="card" id="waAutoHint" style="display:none"></div>
     <div class="card" id="waInboxBox" style="display:none"></div>
     <div class="card">
         <h3>1. الصق رسالة جروب فريق العمل</h3>
@@ -2804,7 +2805,7 @@ function refreshAll() {
     if (s === 'clientScreen') renderClientDetail();
     if (s === 'searchScreen') searchClients();
     if (s === 'workerScreen') renderWorker();
-    if (s === 'waScreen') renderWaInbox();
+    if (s === 'waScreen') { renderWaInbox(); renderWaAutoHint(); }
     if (s === 'settingsScreen') {
         renderDriveBox();
         renderWaAutoBox();
@@ -3361,13 +3362,26 @@ function waAutoSetMode(mode) {
     waAutoCfg().mode = mode;
     saveDB(); renderWaAutoBox();
 }
+function waAutoOk() {
+    const c = waAutoCfg(), st = waAutoStatus();
+    return !!(c.enabled && st.listener && st.connected !== false && c.group);
+}
+// في شاشة الجروب: يعرّفه إن القراية الأوتوماتيك مقفولة أو ناقصها خطوة
+function renderWaAutoHint() {
+    const el = document.getElementById('waAutoHint');
+    if (!el) return;
+    if (!hasWaAuto() || waAutoOk()) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = `<div style="margin-bottom:8px">${waAutoCfg().enabled ? '⚠️ القراية الأوتوماتيك من الجروب ناقصها خطوة ومش شغالة.' : '🤖 القراية الأوتوماتيك من الجروب مقفولة.'}</div>
+        <button class="btn btn-primary btn-small" onclick="openScreen('settingsScreen', '🛠️ الإعدادات والنسخ الاحتياطي'); document.getElementById('waAutoBox').scrollIntoView()">${waAutoCfg().enabled ? 'كمّل الخطوات' : 'شغّلها من هنا'}</button>`;
+}
 function renderWaAutoBox() {
+    renderWaAutoHint();
     const box = document.getElementById('waAutoBox');
     if (!box) return;
     if (!hasWaAuto()) { box.style.display = 'none'; return; }
     box.style.display = 'block';
-    const c = waAutoCfg(), st = waAutoStatus();
-    const ok = c.enabled && st.listener && st.connected !== false && c.group;
+    const c = waAutoCfg(), st = waAutoStatus(), ok = waAutoOk();
     let html = `<h3>🤖 رسايل الجروب أوتوماتيك</h3>
         <div class="muted" style="line-height:1.6; margin-bottom:8px">البرنامج بيقرا رسايل جروب الفريق من إشعارات الواتساب ويحلّلها لوحده. لو مش شغالة كويس على موبايلك، اقفلها وكمّل بزرار «لصق الرسالة».</div>
         <button class="btn ${c.enabled ? 'btn-del' : 'btn-success'}" onclick="waAutoToggle()">${c.enabled ? 'إيقاف ⏸️' : 'تشغيل ▶️'}</button>`;
