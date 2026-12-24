@@ -135,6 +135,16 @@
         .wa-row input { margin: 0; }
         .wa-row .wa-item-name { flex: 1; }
         .wa-row .wa-item-qty { width: 70px; flex: none; text-align: center; }
+        .visit-row { display: grid; grid-template-columns: 95px 1fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .part-row { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; border-radius: 10px; margin-bottom: 8px; }
+        .part-top { display: flex; gap: 6px; align-items: center; }
+        .part-nums { display: flex; gap: 6px; margin-top: 6px; }
+        .part-nums > div { flex: 1; min-width: 0; }
+        .part-nums label { font-size: 0.75rem; }
+        .part-left { margin-top: 4px; }
+        .parts-used { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 6px 8px; margin-top: 6px; }
+        .total-box { background: #f8fafc; padding: 10px; border-radius: 8px; margin: 10px 0; font-weight: 800; }
+        .total-box span { color: var(--accent); font-size: 1.1rem; }
         .wa-note { font-size: 0.8rem; color: #b45309; background: #fef3c7; padding: 6px 8px; border-radius: 8px; margin-bottom: 8px; }
 
         .install-banner {
@@ -159,11 +169,30 @@
         .print-head { display: none; }
         .kind { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; font-weight: 800; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
 
+        #printDoc { display: none; }
+        .pd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .pd-head h2 { margin: 0 0 6px; font-size: 38pt; line-height: 1.1; font-weight: 900; }
+        .pd-head p { margin: 0; font-size: 11.5pt; font-weight: 700; line-height: 1.6; }
+        .pd-kind { border: 2px solid #0f172a; border-radius: 12px; padding: 8px 18px; text-align: center; font-size: 15pt; font-weight: 800; white-space: nowrap; }
+        .pd-kind small { display: block; font-size: 11pt; }
+        .pd-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12.5pt; }
+        .pd-table th, .pd-table td { border: 1.5px solid #0f172a; padding: 7px 10px; text-align: right; }
+        .pd-table tr { break-inside: avoid; }
+        .pd-table .c { text-align: center; width: 1%; white-space: nowrap; }
+        .pd-info { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 12pt; }
+        .pd-box { border: 1px solid #94a3b8; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 12pt; line-height: 1.8; break-inside: avoid; }
+        .pd-box ul { margin: 0; padding-right: 20px; }
+        .pd-row { display: flex; justify-content: space-between; gap: 10px; }
+        .pd-total { font-weight: 800; font-size: 14pt; }
+
         @page { size: A4; margin: 12mm; }
         @media print {
-            body { background: #fff; padding: 0; }
+            html, body { background: #fff; padding: 0; }
             header, .top-bar, #homeMain, .no-print, .screen:not(#summaryScreen) { display: none !important; }
             #summaryScreen { display: block !important; padding: 0; }
+            /* ورقة العميل: مفيش غيرها بيتطبع، عشان التكلفة والمكسب ما يطلعوش */
+            body.print-doc > *:not(#printDoc) { display: none !important; }
+            body.print-doc #printDoc { display: block !important; }
             .print-head { display: block; text-align: center; margin-bottom: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
             .print-head h2 { margin: 0; font-size: 18pt; }
             .rep-section, .kpi div { border: 1px solid #94a3b8; break-inside: avoid; box-shadow: none; }
@@ -175,8 +204,10 @@
 </head>
 <body>
 
+<div id="printDoc"></div>
+
 <header>
-    <h1 id="headerTitle">⚙️ سيستم إدارة الورشة</h1>
+    <h1 id="headerTitle">⚙️ مركز أغا</h1>
     <button class="back-btn" id="backBtn" onclick="goBack()">رجوع ↩</button>
 </header>
 
@@ -212,6 +243,15 @@
         </div>
         <div class="icon-card" onclick="openScreen('outScreen', '📤 الشغل الخارج وما تم')">
             <div class="icon-emoji">✅</div><div class="icon-title">الشغل الخارج وما تم فيه</div>
+        </div>
+        <div class="icon-card" onclick="openScreen('visitScreen', '🚗 الزيارات')">
+            <div class="icon-emoji">🚗</div><div class="icon-title">الزيارات (شغل برا)</div>
+        </div>
+        <div class="icon-card" onclick="openParts('stock')">
+            <div class="icon-emoji">🔩</div><div class="icon-title">مخزن قطع الغيار <span id="partsBadge" style="display:none; background:#dc2626; color:#fff; border-radius:10px; padding:0 7px;"></span></div>
+        </div>
+        <div class="icon-card" onclick="openParts('sale')">
+            <div class="icon-emoji">🧾</div><div class="icon-title">بيع قطع غيار</div>
         </div>
         <div class="icon-card" onclick="openScreen('clientsScreen', '👥 العملاء')">
             <div class="icon-emoji">👥</div><div class="icon-title">العملاء وكشف الحساب</div>
@@ -290,11 +330,28 @@
         <label>تفاصيل ما تم عمله (البيان / العدد / سعر الواحد):</label>
         <div id="outRowsContainer"></div>
         <button class="btn btn-outline btn-small" onclick="addOutRow()">+ إضافة بند شغل</button>
+        <div class="form-group" style="margin-top:12px;">
+            <label>سعر الشغل كله (المصنعية) بالجنيه</label>
+            <input type="number" step="any" inputmode="decimal" id="outLabor" placeholder="اكتبه هنا، أو اكتب سعر كل بند فوق" oninput="outLaborTyped = this.value !== ''; calcOutTotals()">
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+            <label>🔩 قطع غيار من المخزن (سعرها مش بيظهر للعميل):</label>
+            <div id="outPartRows"></div>
+            <button class="btn btn-outline btn-small" onclick="addPartRow('outPartRows')">+ إضافة قطعة من المخزن</button>
+        </div>
+        <div class="form-group" id="outPartsModeGroup" style="display:none;">
+            <label>سعر القطع</label>
+            <select id="outPartsMode" onchange="calcOutTotals()">
+                <option value="add">يتضاف على سعر الشغل</option>
+                <option value="in">محسوب جوه سعر الشغل</option>
+            </select>
+        </div>
         <div class="form-group" style="margin-top:10px;">
             <label>خصم فنيين / خصم خاص (جنيه)</label>
             <input type="number" inputmode="numeric" id="outDiscount" value="0" oninput="calcOutTotals()">
         </div>
         <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; font-weight:800;">
+            <div class="muted" id="outBreakdown" style="margin-bottom:4px;"></div>
             الصافي المطلوب: <span id="outNetTotal" style="color:var(--accent); font-size:1.1rem;">0</span> جنيه
         </div>
         <div class="form-group"><label>المبلغ المدفوع الآن (جنيه)</label><input type="number" inputmode="numeric" id="outPaid" value="0"></div>
@@ -311,6 +368,116 @@
     </div>
     <div class="list-title">سجل الأعمال المسلمة:</div>
     <div id="outList"></div>
+</div>
+
+<!-- ======================= الزيارات ======================= -->
+<div id="visitScreen" class="screen">
+    <div class="card">
+        <h3>تسجيل زيارة (شغل برا الورشة)</h3>
+        <div class="form-group"><label>الزيارة عند مين</label><input type="text" id="visitClient" data-phone="visitPhone" autocomplete="off" placeholder="اسم العميل" onchange="visitClientChosen()"></div>
+        <div class="form-group"><label>رقم التليفون</label><input type="tel" id="visitPhone" placeholder="01000000000"></div>
+        <div class="form-group"><label>العنوان / المكان</label><input type="text" id="visitPlace" placeholder="مثال: مزرعة الحاج محمد - وادي النطرون"></div>
+        <div class="filter-grid" style="margin-bottom:10px;">
+            <div class="form-group"><label>تاريخ الزيارة</label><input type="date" id="visitDate"></div>
+            <div class="form-group"><label>الفني</label><select id="visitWorker" class="worker-select"></select></div>
+        </div>
+        <label>اللي اتعمل في الزيارة:</label>
+        <div id="visitRows"></div>
+        <button class="btn btn-outline btn-small" onclick="addVisitRow()">+ إضافة شغل</button>
+        <div class="form-group" style="margin-top:12px;">
+            <label>🔩 قطع غيار من المخزن (سعرها مش بيظهر للعميل):</label>
+            <div id="visitPartRows"></div>
+            <button class="btn btn-outline btn-small" onclick="addPartRow('visitPartRows')">+ إضافة قطعة من المخزن</button>
+        </div>
+        <div class="form-group" id="visitPartsModeGroup" style="display:none;"><label>سعر القطع</label>
+            <select id="visitPartsMode" onchange="calcVisit()"><option value="add">يتضاف على حساب الزيارة</option><option value="in">محسوب جوه حساب الزيارة</option></select></div>
+        <div class="form-group"><label>حساب الزيارة (جنيه)</label><input type="number" step="any" inputmode="decimal" id="visitLabor" oninput="calcVisit()"></div>
+        <div class="form-group"><label>المدفوع (جنيه)</label><input type="number" step="any" inputmode="decimal" id="visitPaid" oninput="calcVisit()"></div>
+        <div class="form-group"><label>طريقة الدفع</label>
+            <select id="visitMethod"><option value="نقدي">نقدي (كاش)</option><option value="فودافون كاش">فودافون كاش</option><option value="إنستاباي">إنستاباي</option></select></div>
+        <div class="total-box"><div class="muted" id="visitBreakdown"></div>الإجمالي: <span id="visitTotal">0</span> جنيه<br>الباقي عليه: <span id="visitRem" style="color:var(--danger)">0</span> جنيه</div>
+        <button class="btn btn-success" onclick="saveVisit()">حفظ الزيارة ✅</button>
+    </div>
+    <div class="list-title">الزيارات المسجلة:</div>
+    <div id="visitList"></div>
+</div>
+
+<!-- ======================= مخزن الورشة ======================= -->
+<div id="partsScreen" class="screen">
+    <div class="chips" id="partsTabs"></div>
+
+    <div id="ptStock">
+        <div class="stat-grid" id="partsStats"></div>
+        <button class="btn btn-primary" style="margin:0 0 12px;" id="partFormBtn" onclick="openPartForm()">+ إضافة صنف جديد للمخزن</button>
+        <div class="card" id="partForm" style="display:none">
+            <h3 id="partFormTitle">إضافة صنف جديد</h3>
+            <div class="form-group"><label>اسم الصنف</label><input type="text" id="pfName" autocomplete="off" oninput="if (!pfPubTyped) document.getElementById('pfPub').value = this.value.trim() ? autoPub(this.value) : ''" placeholder="مثال: بلي 6205 / سلك لف 0.70 / مروحة 2 حصان"></div>
+            <div class="filter-grid">
+                <div class="form-group"><label>بيتحسب بـ</label><select id="pfUnit"><option>قطعة</option><option>كيلو</option><option>متر</option></select></div>
+                <div class="form-group" id="pfQtyGroup"><label>الموجود دلوقتي</label><input type="number" step="any" inputmode="decimal" id="pfQty" placeholder="0"></div>
+                <div class="form-group"><label>سعر شرا الواحد</label><input type="number" step="any" inputmode="decimal" id="pfCost" placeholder="0"></div>
+                <div class="form-group"><label>سعر بيع الواحد</label><input type="number" step="any" inputmode="decimal" id="pfSell" placeholder="0"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>اسمها في فاتورة العميل (من غير مقاس ولا نوع)</label><input type="text" id="pfPub" autocomplete="off" oninput="pfPubTyped = true" placeholder="فاضي = مش هتظهر للعميل في الصيانة"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>نبّهني لما يوصل لـ</label><input type="number" step="any" inputmode="decimal" id="pfMin" placeholder="0"></div>
+            </div>
+            <div class="muted" id="pfHint" style="margin-top:8px;">الكمية الموجودة دلوقتي مش بتتحسب مصروف. اللي بتشتريه بعد كده سجّله من «شرا».</div>
+            <button class="btn btn-primary" onclick="savePart()">حفظ الصنف 🔩</button>
+            <button class="btn btn-outline" onclick="closePartForm()">إلغاء</button>
+        </div>
+        <div class="card" style="padding:10px;"><input type="text" id="partsFilter" oninput="renderPartsList()" placeholder="🔍 ابحث عن صنف..."></div>
+        <div id="partsList"></div>
+    </div>
+
+    <div id="ptBuy" style="display:none">
+        <div class="card">
+            <h3>شرا بضاعة للمخزن</h3>
+            <div id="buyRows"></div>
+            <button class="btn btn-outline btn-small" onclick="addPartRow('buyRows')">+ إضافة صنف آخر</button>
+            <div class="total-box">إجمالي الشرا: <span id="buyTotal">0</span> جنيه</div>
+            <div class="form-group"><label>الدفع</label>
+                <select id="buyPay"><option value="cash">اتدفع (يتسجل في المصروفات)</option><option value="credit">آجل (يتسجل دين علينا للمورد)</option></select></div>
+            <div class="form-group"><label>اسم المورد</label><input type="text" id="buySupplier" autocomplete="off" placeholder="اختياري لو اتدفع"></div>
+            <button class="btn btn-primary" onclick="saveBuy()">حفظ الشرا ➕</button>
+        </div>
+        <div class="list-title">فواتير الشرا:</div>
+        <div id="buyList"></div>
+    </div>
+
+    <div id="ptSale" style="display:none">
+        <div class="card">
+            <h3>بيع قطع غيار</h3>
+            <div class="form-group"><label>اسم الزبون</label><input type="text" id="saleClient" data-phone="salePhone" autocomplete="off" placeholder="سيبه فاضي لو زبون نقدي"></div>
+            <div class="form-group"><label>رقم الواتساب</label><input type="tel" id="salePhone" placeholder="اختياري"></div>
+            <div id="saleRows"></div>
+            <button class="btn btn-outline btn-small" onclick="addPartRow('saleRows')">+ إضافة صنف آخر</button>
+            <div class="form-group" style="margin-top:10px;"><label>خصم (جنيه)</label><input type="number" step="any" inputmode="decimal" id="saleDiscount" value="0" oninput="calcSale()"></div>
+            <div class="total-box">المطلوب من الزبون: <span id="saleTotal">0</span> جنيه</div>
+            <div class="form-group"><label>طريقة الدفع</label>
+                <select id="saleMethod" onchange="calcSale()">
+                    <option value="نقدي">نقدي (كاش)</option><option value="فودافون كاش">فودافون كاش</option><option value="إنستاباي">إنستاباي</option><option value="آجل">آجل (كله عليه دين)</option>
+                </select></div>
+            <div class="form-group" id="salePaidGroup"><label>المدفوع الآن (الباقي يتسجل عليه دين)</label><input type="number" step="any" inputmode="decimal" id="salePaid" oninput="salePaidTouched = true"></div>
+            <button class="btn btn-success" onclick="saveSale()">حفظ البيع ✅</button>
+        </div>
+        <div class="list-title">سجل المبيعات:</div>
+        <div id="saleList"></div>
+    </div>
+
+    <div id="ptLog" style="display:none">
+        <div class="card" style="padding:10px;"><input type="text" id="partsLogFilter" oninput="renderPartsLog()" placeholder="🔍 ابحث باسم الصنف أو العميل أو رقم الفاتورة..."></div>
+        <div id="partsLog"></div>
+    </div>
+</div>
+
+<!-- ======================= قطع فاتورة موجودة ======================= -->
+<div id="invPartsScreen" class="screen">
+    <div class="card">
+        <h3 id="invPartsTitle"></h3>
+        <div class="muted" style="margin-bottom:10px;">القطع دي بتتخصم من المخزن وبتتحسب تكلفة على الفاتورة. إجمالي الفاتورة على العميل مش هيتغير.</div>
+        <div id="invPartRows"></div>
+        <button class="btn btn-outline btn-small" onclick="addPartRow('invPartRows')">+ إضافة قطعة</button>
+        <button class="btn btn-success" style="margin-top:12px;" onclick="saveInvParts()">حفظ القطع ✅</button>
+    </div>
 </div>
 
 <!-- ======================= العملاء ======================= -->
@@ -495,6 +662,8 @@
                 <select id="searchKind" onchange="searchClients()">
                     <option value="">الكل</option>
                     <option value="inv">فواتير تسليم</option>
+                    <option value="visit">زيارات</option>
+                    <option value="psale">بيع قطع غيار</option>
                     <option value="pay">تحصيلات</option>
                     <option value="rec">ديون لينا</option>
                     <option value="payable">ديون علينا</option>
@@ -520,10 +689,13 @@
 <!-- ======================= الإعدادات ======================= -->
 <div id="settingsScreen" class="screen">
     <div class="card">
-        <h3>🏷️ اسم الورشة</h3>
-        <div class="form-group"><input type="text" id="shopNameInput" placeholder="مثال: ورشة النسر للف المواتير"></div>
-        <button class="btn btn-primary" onclick="saveShopName()">حفظ الاسم</button>
-        <div class="muted" style="margin-top:6px;">بيظهر فوق في البرنامج وفي رسايل الواتساب للعملاء.</div>
+        <h3>🏷️ بيانات المركز</h3>
+        <div class="form-group"><label>الاسم</label><input type="text" id="billName"></div>
+        <div class="form-group"><label>النشاط</label><input type="text" id="billWork"></div>
+        <div class="form-group"><label>العنوان</label><input type="text" id="billAddr"></div>
+        <div class="form-group"><label>التليفونات</label><input type="text" id="billTel"></div>
+        <button class="btn btn-primary" onclick="saveBillHead()">حفظ</button>
+        <div class="muted" style="margin-top:6px;">بتظهر في الفواتير المطبوعة ورسايل الواتساب للعملاء.</div>
     </div>
     <div class="card">
         <h3>👨‍🔧 الفنيين وفريق العمل</h3>
@@ -616,7 +788,7 @@ const DEFAULT_WORKERS = ['أبوبكر', 'محمد شريف', 'علي محروس
 function normalize(d) {
     d = (d && typeof d === 'object') ? d : {};
     d.clients = (d.clients && typeof d.clients === 'object' && !Array.isArray(d.clients)) ? d.clients : {};
-    ['stock', 'deliveries', 'payments', 'debts', 'expenses', 'wages', 'intake'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+    ['stock', 'deliveries', 'payments', 'debts', 'expenses', 'wages', 'intake', 'parts', 'partBuys', 'partSales', 'partAdj'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
     if (!Array.isArray(d.workers) || d.workers.length === 0) d.workers = [...DEFAULT_WORKERS];
     d.meta = d.meta || {};
     return d;
@@ -644,7 +816,12 @@ const sameId = (a, b) => String(a) === String(b);
 const num = id => Number(document.getElementById(id).value) || 0;
 const val = id => document.getElementById(id).value.trim();
 function stamp(o) { o.id = o.id || uid(); o.ts = Date.now(); o.date = todayStr(); return o; }
-function shopName() { return db.meta.shopName || 'الورشة'; }
+// بيانات المركز زي دفتر الفواتير. بتتعدل من الإعدادات
+const BILL_HEAD = { name: 'مركز أغا', work: 'للأعمال الكهربائية ولف وصيانة جميع أنواع المحركات الكهربائية', addr: 'وادي النطرون - حي السلام - طريق المنطقة الصناعية', tel: '01002397878 - 01271556129' };
+const billHead = () => ({ ...BILL_HEAD, ...(db.meta.bill || {}) });
+function shopName() { return billHead().name || BILL_HEAD.name; }
+// أول سطرين في رسايل العملاء
+const msgHead = title => `*${shopName()}*\n${billHead().work}\n\n${title}\n`;
 
 /* ================= حسابات مساعدة ================= */
 const openRem = d => Math.max(0, (Number(d.amount) || 0) - (Number(d.paid) || 0));
@@ -659,6 +836,7 @@ function allClientNames() {
     db.stock.forEach(s => set.add(s.client));
     db.debts.filter(d => d.type === 'receivable').forEach(d => set.add(d.name));
     db.deliveries.forEach(d => set.add(d.client));
+    db.partSales.forEach(x => { if (x.client !== CASH_CLIENT) set.add(x.client); });
     set.delete(''); set.delete(undefined);
     return [...set].sort((a, b) => a.localeCompare(b, 'ar'));
 }
@@ -699,7 +877,10 @@ function updateTopBar() {
     document.getElementById('topReceivable').innerText = fmt(recTotal) + ' ج';
     document.getElementById('topPayable').innerText = fmt(payTotal) + ' ج';
     document.getElementById('clientsList').innerHTML = allClientNames().map(c => `<option value="${esc(c)}">`).join('');
-    if (!currentScreen) document.getElementById('headerTitle').innerText = '⚙️ ' + (db.meta.shopName || 'سيستم إدارة الورشة');
+    if (!currentScreen) document.getElementById('headerTitle').innerText = '⚙️ ' + shopName();
+    const low = db.parts.filter(isLow).length, badge = document.getElementById('partsBadge');
+    badge.style.display = low ? 'inline-block' : 'none';
+    badge.innerText = low ? `${low} ناقص` : '';
     updateBackupAlert();
 }
 
@@ -711,6 +892,7 @@ function autoFillPhone(nameInputId, phoneInputId) {
 let currentScreen = null, prevScreen = null, currentClient = null, currentWorker = null;
 
 function openScreen(screenId, title, keepPrev) {
+    document.body.classList.remove('print-doc');
     prevScreen = keepPrev ? currentScreen : null;
     currentScreen = screenId;
     document.getElementById('homeMain').style.display = 'none';
@@ -723,6 +905,7 @@ function openScreen(screenId, title, keepPrev) {
 }
 
 function goHome() {
+    document.body.classList.remove('print-doc');
     currentScreen = null; prevScreen = null; currentClient = null; currentWorker = null;
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById('homeMain').style.display = 'block';
@@ -736,6 +919,10 @@ function goBack() {
     if (currentScreen === 'clientScreen' && prevScreen) {
         const titles = { clientsScreen: '👥 العملاء', searchScreen: '🔍 البحث السريع', receivableScreen: '🔴 عليه دين (لينا بره)' };
         openScreen(prevScreen, titles[prevScreen] || '👥 العملاء');
+    } else if (currentScreen === 'invPartsScreen') {
+        if (prevScreen === 'clientScreen') openScreen('clientScreen', '👤 ' + currentClient, false);
+        else if (prevScreen === 'visitScreen') openScreen('visitScreen', '🚗 الزيارات');
+        else openScreen('outScreen', '📤 الشغل الخارج وما تم');
     } else goHome();
 }
 
@@ -839,20 +1026,95 @@ function addOutRow(desc = '', qty = 1, price = 0) {
     div.innerHTML = `
         <input type="text" class="out-desc" placeholder="ما تم (لف/صيانة)" value="${esc(desc)}">
         <input type="number" inputmode="numeric" class="out-qty" placeholder="العدد" value="${esc(qty)}" oninput="calcOutTotals()">
-        <input type="number" inputmode="numeric" class="out-price" placeholder="السعر" value="${price || ''}" oninput="calcOutTotals()">
+        <input type="number" inputmode="numeric" class="out-price" placeholder="السعر" value="${price || ''}" oninput="outLaborTyped = false; calcOutTotals()">
         <button class="btn btn-danger btn-small" onclick="this.parentElement.remove(); calcOutTotals();">✕</button>`;
     document.getElementById('outRowsContainer').appendChild(div);
     calcOutTotals();
 }
 
-function calcOutTotals() {
+// سعر الشغل: مجموع أسعار البنود، إلا لو اتكتب بالإيد في الخانة بتاعته
+let outLaborTyped = false;
+function outLabor() {
+    if (outLaborTyped) return Math.max(0, num('outLabor'));
     let sum = 0;
     document.querySelectorAll('#outRowsContainer .row-item').forEach(r => {
         sum += (Number(r.querySelector('.out-qty').value) || 0) * (Number(r.querySelector('.out-price').value) || 0);
     });
-    const net = Math.max(0, sum - num('outDiscount'));
+    return sum;
+}
+function calcOutTotals() {
+    const labor = outLabor();
+    if (!outLaborTyped) document.getElementById('outLabor').value = labor || '';
+    const hasParts = document.querySelectorAll('#outPartRows .part-row').length > 0;
+    document.getElementById('outPartsModeGroup').style.display = hasParts ? 'block' : 'none';
+    const parts = hasParts && document.getElementById('outPartsMode').value === 'add' ? rowsTotal('outPartRows') : 0;
+    const discount = num('outDiscount');
+    const net = Math.max(0, labor + parts - discount);
+    document.getElementById('outBreakdown').innerText = `الشغل ${fmt(labor)}` + (parts ? ` + القطع ${fmt(parts)}` : '') + (discount ? ` − خصم ${fmt(discount)}` : '');
     document.getElementById('outNetTotal').innerText = fmt(net);
     return net;
+}
+
+/* ================= الزيارات (شغل برا الورشة) =================
+   الزيارة متسجلة مع الفواتير (kind: 'visit')، فبتدخل في الديون وكشف الحساب والتقارير، بس من غير ما تلمس المواتير اللي بالورشة */
+function addVisitRow() {
+    const div = document.createElement('div');
+    div.className = 'visit-row';
+    div.innerHTML = `<select class="visit-verb"><option>تركيب</option><option>إصلاح</option><option>صيانة</option><option>كشف</option><option value="">غير كده</option></select>
+        <input type="text" class="visit-what" placeholder="مثال: لوحة تحكم">
+        <button class="btn btn-danger btn-small" onclick="this.parentElement.remove()">✕</button>`;
+    document.getElementById('visitRows').appendChild(div);
+}
+// عميل قديم: المكان بينزل من آخر زيارة ليه
+function visitClientChosen() {
+    const last = db.deliveries.find(d => d.kind === 'visit' && d.client === val('visitClient') && d.place);
+    if (last && !val('visitPlace')) document.getElementById('visitPlace').value = last.place;
+}
+function calcVisit() {
+    const has = document.querySelectorAll('#visitPartRows .part-row').length > 0;
+    document.getElementById('visitPartsModeGroup').style.display = has ? 'block' : 'none';
+    const parts = has && document.getElementById('visitPartsMode').value === 'add' ? rowsTotal('visitPartRows') : 0;
+    const total = Math.round((num('visitLabor') + parts) * 100) / 100;
+    document.getElementById('visitBreakdown').innerText = parts ? `الزيارة ${fmt(num('visitLabor'))} + القطع ${fmt(parts)}` : '';
+    document.getElementById('visitTotal').innerText = fmt(total);
+    document.getElementById('visitRem').innerText = fmt(Math.max(0, total - num('visitPaid')));
+    return total;
+}
+function saveVisit() {
+    const client = val('visitClient'), phone = val('visitPhone'), place = val('visitPlace');
+    if (!client) { alert('اكتب اسم العميل اللي الزيارة عنده'); return; }
+    const items = [...document.querySelectorAll('#visitRows .visit-row')].map(x => ({ v: x.querySelector('.visit-verb').value, w: x.querySelector('.visit-what').value.trim() }))
+        .filter(x => x.w || x.v === 'كشف').map(x => ({ desc: `${x.v} ${x.w}`.trim(), qty: 1, price: 0 }));
+    const parts = readPartRows('visitPartRows');
+    if (!parts) return;
+    if (!items.length && !parts.length) { alert('اكتب اللي اتعمل في الزيارة'); return; }
+    const labor = num('visitLabor'), paid = num('visitPaid'), total = calcVisit(), day = val('visitDate');
+    if (labor < 0 || paid < 0) { alert('الأرقام لازم تكون صفر أو أكتر'); return; }
+    if (paid > total) { alert(`المدفوع (${fmt(paid)}) أكبر من الإجمالي (${fmt(total)})`); return; }
+    if (total <= 0 && !confirm('حساب الزيارة صفر. تكمل؟')) return;
+    if (day > isoDay(new Date())) { alert('تاريخ الزيارة لسه ما جاش'); return; }
+    if (!confirmEnough(parts)) return;
+    // كل اللي يخص الزيارة بيتسجل بتاريخها
+    const at = o => {
+        stamp(o);
+        if (day && day !== isoDay(new Date())) { o.ts = parseDay(day).getTime() + 12 * 3600000; o.date = new Date(o.ts).toLocaleDateString('ar-EG'); }
+        return o;
+    };
+    ensureClient(client, phone);
+    parts.forEach(partOut);
+    const rem = Math.round((total - paid) * 100) / 100;
+    const d = at({ kind: 'visit', client, phone: phone || db.clients[client] || '', place, worker: document.getElementById('visitWorker').value, items, parts, labor, discount: 0, total, paid,
+        method: paid > 0 ? document.getElementById('visitMethod').value : 'آجل', taken: [] });
+    d.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
+    db.deliveries.unshift(d);
+    if (paid > 0) db.payments.unshift(at({ client, amount: paid, method: d.method, note: `زيارة #${d.no}`, ref: d.id }));
+    if (rem > 0) db.debts.unshift(at({ type: 'receivable', name: client, amount: rem, paid: 0, ref: d.id, note: `باقي زيارة #${d.no}: ` + workLines(d).join(' + ') }));
+    saveDB();
+    ['visitClient', 'visitPhone', 'visitPlace', 'visitLabor', 'visitPaid', 'visitDate'].forEach(id => document.getElementById(id).value = '');
+    ['visitRows', 'visitPartRows'].forEach(id => document.getElementById(id).innerHTML = '');
+    refreshAll();
+    if (d.phone && confirm(`تم حفظ الزيارة #${d.no} ✅\n\nتبعتها للعميل على الواتساب دلوقتي؟`)) sendInvoice(d.id);
+    else if (!d.phone) alert(`تم حفظ الزيارة #${d.no} ✅`);
 }
 
 function loadClientStock() {
@@ -884,10 +1146,21 @@ function saveJobOut() {
         if (desc && qty > 0) { items.push({ desc, qty, price }); subTotal += qty * price; totalQty += qty; }
     });
     if (items.length === 0) { alert('أضف بنداً واحداً على الأقل'); return; }
+    // سعر الشغل المكتوب بالإيد بيحل محل أسعار البنود
+    if (outLaborTyped) {
+        subTotal = outLabor();
+        items.forEach(i => i.price = items.length === 1 ? subTotal / i.qty : 0);
+    }
+    const labor = subTotal;
+    const parts = readPartRows('outPartRows');
+    if (!parts) return;
+    if (parts.length && document.getElementById('outPartsMode').value === 'add') subTotal += partsValue(parts);
 
     const netTotal = Math.max(0, subTotal - discount);
     const actualPaid = method === 'آجل' ? 0 : paid;
     if (actualPaid > netTotal && !confirm(`المدفوع (${fmt(actualPaid)}) أكبر من الصافي (${fmt(netTotal)}).\nتكمل برضه؟ (الزيادة هتتسجل تحصيل)`)) return;
+    if (!confirmEnough(parts)) return;
+    parts.forEach(partOut);
 
     // خصم المواتير من رصيد العميل بالورشة مع حفظ اللي اتخصم لو احتجنا نلغي الفاتورة
     const taken = [];
@@ -902,7 +1175,7 @@ function saveJobOut() {
     db.stock = db.stock.filter(s => s.qty > 0);
 
     const debtAmount = Math.max(0, netTotal - actualPaid);
-    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken });
+    const inv = stamp({ client, phone: db.clients[client] || '', worker, items, discount, total: netTotal, paid: actualPaid, method, taken, parts, labor });
     inv.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
     db.deliveries.unshift(inv);
 
@@ -915,6 +1188,8 @@ function saveJobOut() {
     }
     saveDB();
     document.getElementById('outRowsContainer').innerHTML = '';
+    document.getElementById('outPartRows').innerHTML = '';
+    outLaborTyped = false;
     addOutRow();
     document.getElementById('outDiscount').value = '0';
     document.getElementById('outPaid').value = '0';
@@ -925,16 +1200,93 @@ function saveJobOut() {
     else if (!db.clients[client]) alert(msg);
 }
 
+// بيشيل الأسعار من الكلام اللي العميل هيشوفه (زي «لف 4 ماتور في 2000» اللي جاي من الجروب)
+function clientText(text, d) {
+    const hide = d ? [d.total, d.paid, ...d.items.map(i => i.price)].filter(n => Number(n) >= 10).map(String) : [];
+    return String(text || '')
+        .replace(/(?:^|\s)(?:في|×|\*|x|بـ|ب)\s*\d{2,}(?:\.\d+)?(?!\s*(?:حصان|فاز|فولت|امبير|أمبير|كيلو|يوم|سم|مم|لفه|لفة|\d))\s*(?:جنيه|ج(?=\s|$))?/g, ' ')
+        .replace(/\d+(?:\.\d+)?/g, n => hide.includes(n) ? '' : n)
+        .replace(/\s+/g, ' ').trim();
+}
+// اللي العميل بيشوفه: مختصر، «لف ماتور، تركيب بلي، تركيب مروحة». من غير أسعار ولا مقاسات ولا كميات القطع
+function workLines(d) {
+    const lines = d.items.map(i => (clientText(i.desc, d) || 'شغل') + (i.qty > 1 ? ` (${i.qty})` : ''));
+    const parts = [...new Set((d.parts || []).map(pubName).filter(Boolean))].map(n => `تركيب ${n}`);
+    return [...lines, ...parts.filter(x => !lines.some(l => normAr(l).includes(normAr(x))))];
+}
+// بيع القطع: الاسم المختصر والعدد، والأنواع اللي ليها نفس الاسم بتتجمع
+function saleLines(x) {
+    const m = new Map();
+    x.items.forEach(i => { const n = pubName(i) || shortName(i.name), k = n + '|' + i.unit, o = m.get(k) || { n, unit: i.unit, qty: 0 }; o.qty = r3(o.qty + i.qty); m.set(k, o); });
+    return [...m.values()].map(o => [o.n, qtyText(o)]);
+}
 function invoiceMessage(d) {
-    const lines = d.items.map(i => `• ${i.desc} (${i.qty} × ${fmt(i.price)}) = ${fmt(i.qty * i.price)} ج`).join('\n');
-    const remStock = clientStockText(d.client) || 'لا يوجد';
-    const debt = clientReceivable(d.client);
-    let m = `فاتورة تسليم من ${shopName()} ✅\nرقم الفاتورة: ${d.no || d.id}\nالعميل: ${d.client}\nالتاريخ: ${d.date}\n\n${lines}\n`;
-    if (Number(d.discount) > 0) m += `الخصم: ${fmt(d.discount)} ج\n`;
+    const v = d.kind === 'visit', debt = clientReceivable(d.client), rem = Math.max(0, d.total - d.paid);
+    let m = `${msgHead(v ? 'زيارة ✅' : 'فاتورة تسليم ✅')}رقم ${v ? 'الزيارة' : 'الفاتورة'}: ${d.no || d.id}\nالعميل: ${d.client}\n`;
+    if (v && d.phone) m += `التليفون: ${d.phone}\n`;
+    if (v && d.place) m += `المكان: ${d.place}\n`;
+    m += `التاريخ: ${d.date}\n\nاللي اتعمل:\n${workLines(d).map(x => '• ' + x).join('\n')}\n\n`;
     m += `الإجمالي: ${fmt(d.total)} ج\nالمدفوع: ${fmt(d.paid)} ج (${d.method})\n`;
-    if (debt > 0) m += `إجمالي المتبقي على حسابكم: ${fmt(debt)} ج\n`;
-    m += `المتبقي لكم بالورشة: ${remStock}`;
-    return m;
+    if (rem > 0) m += `${v ? 'الباقي' : 'باقي الفاتورة'}: ${fmt(rem)} ج\n`;
+    if (debt > 0 && debt !== rem) m += `إجمالي المتبقي على حسابكم: ${fmt(debt)} ج\n`;
+    if (!v) m += `المتبقي لكم بالورشة: ${clientStockText(d.client) || 'لا يوجد'}`;
+    return m.trim();
+}
+
+/* ---- ورق العميل (طباعة / PDF) ---- */
+function saveBillHead() {
+    db.meta.bill = { name: val('billName'), work: val('billWork'), addr: val('billAddr'), tel: val('billTel') };
+    saveDB();
+    updateTopBar();
+    alert('تم حفظ البيانات ✅');
+}
+function printDoc(kind, no, title, body) {
+    const h = billHead();
+    document.getElementById('printDoc').innerHTML = `<div class="pd-head"><div><h2>${esc(shopName())}</h2>
+        ${[h.work, h.addr].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}${h.tel ? `<p><bdi dir="ltr">${esc(h.tel)}</bdi></p>` : ''}</div>
+        <div class="pd-kind">${esc(kind)}${no ? `<small>رقم ${esc(no)}</small>` : ''}</div></div>${body}`;
+    // بيتشال لما يفتح شاشة تانية أو يطبع تقرير، مش بعد الطباعة، لأن أندرويد بيعيد رسم الورقة وهي مفتوحة
+    document.body.classList.add('print-doc');
+    const old = document.title;
+    document.title = title.replace(/[\/\\:*?"<>|#]/g, '-');
+    window.addEventListener('afterprint', () => { document.title = old; }, { once: true });
+    setTimeout(() => { window.print(); if (window.AndroidApp) document.title = old; }, 50);
+}
+const pdRow = (k, v, cls) => `<div class="pd-row ${cls || ''}"><span>${k}</span><span>${v}</span></div>`;
+function pdBill(o, head, rows) {
+    const rem = Math.max(0, o.total - o.paid);
+    return `<div class="pd-info"><span>المطلوب من السيد: <strong>${esc(o.client === CASH_CLIENT ? '....................' : o.client)}</strong></span><span>تحريرًا في: ${esc(recDate(o))}</span></div>
+        ${o.kind === 'visit' && (o.phone || o.place) ? `<div class="pd-info"><span>${o.place ? `المكان: ${esc(o.place)}` : ''}</span><span>${o.phone ? `التليفون: ${esc(o.phone)}` : ''}</span></div>` : ''}
+        <table class="pd-table"><thead><tr><th class="c">م</th><th>البيان</th>${head}</tr></thead><tbody>${rows.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x[0])}</td>${x[1] ? `<td class="c">${esc(x[1])}</td>` : ''}</tr>`).join('')}</tbody></table>
+        <div class="pd-box">${pdRow('الإجمالي', fmt(o.total) + ' ج', 'pd-total')}${pdRow('المدفوع', fmt(o.paid) + ' ج')}${rem > 0 ? pdRow('الباقي', fmt(rem) + ' ج', 'pd-total') : ''}</div>`;
+}
+function printInvoice(id) {
+    const d = db.deliveries.find(x => sameId(x.id, id));
+    if (d) printDoc(d.kind === 'visit' ? 'زيارة' : 'فاتورة', d.no, `${d.kind === 'visit' ? 'زيارة' : 'فاتورة صيانة'} ${d.no || ''} ${d.client}`, pdBill(d, '', workLines(d).map(x => [x])));
+}
+function printSale(id) {
+    const x = db.partSales.find(o => sameId(o.id, id));
+    if (x) printDoc('فاتورة', x.no, `فاتورة قطع غيار ${x.no}`, pdBill(x, '<th class="c">العدد</th>', saleLines(x)));
+}
+
+/* ---- كشف حساب العميل ---- */
+function statementData(name) {
+    const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name && openRem(d) > 0);
+    const bills = [...db.deliveries.filter(d => d.client === name).map(d => ({ o: d, title: `${d.kind === 'visit' ? 'زيارة' : 'فاتورة'} #${d.no || ''}${d.kind === 'visit' && d.place ? ' - ' + d.place : ''}`, lines: workLines(d) })),
+        ...db.partSales.filter(x => x.client === name).map(x => ({ o: x, title: `قطع غيار #${x.no}`, lines: saleLines(x).map(i => `${i[0]} (${i[1]})`) }))]
+        .map(b => { const rem = sumOf(debts.filter(d => sameId(d.ref, b.o.id)), openRem), total = Number(b.o.total) || 0; return { ...b, total, rem, paid: Math.max(0, total - rem) }; })
+        .sort((a, b) => (b.o.ts || 0) - (a.o.ts || 0));
+    const ids = new Set(bills.map(b => String(b.o.id)));
+    return { bills, others: debts.filter(d => !d.ref || !ids.has(String(d.ref))), total: sumOf(debts, openRem), motors: clientStockText(name) || 'لا يوجد' };
+}
+function printStatement(encName) {
+    const name = dec(encName), s = statementData(name);
+    printDoc('كشف حساب', '', `كشف حساب ${name}`, `<div class="pd-info"><span>العميل: <strong>${esc(name)}</strong></span><span>التاريخ: ${dmy(Date.now())}</span></div>
+        ${s.bills.map(b => `<div class="pd-box"><div class="pd-row"><strong>${esc(b.title)}</strong><span>${esc(recDate(b.o))}</span></div>
+            <div>${esc(b.lines.join('، '))}</div>
+            <div class="pd-row"><span>الإجمالي ${fmt(b.total)} ج</span><span>المدفوع ${fmt(b.paid)} ج</span><strong>الباقي ${fmt(b.rem)} ج</strong></div></div>`).join('')}
+        ${s.others.map(d => `<div class="pd-box">${pdRow(esc(clientText(d.note) || 'مبلغ سابق') + ` (${esc(recDate(d))})`, `<strong>الباقي ${fmt(openRem(d))} ج</strong>`)}</div>`).join('')}
+        <div class="pd-box">${pdRow('مواتير موجودة لكم بالورشة', esc(s.motors))}${pdRow('إجمالي المتبقي على الحساب', fmt(s.total) + ' ج', 'pd-total')}</div>`);
 }
 function sendInvoice(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
@@ -944,7 +1296,8 @@ function sendInvoice(id) {
 function deleteDelivery(id) {
     const d = db.deliveries.find(x => sameId(x.id, id));
     if (!d) return;
-    if (!confirm(`إلغاء الفاتورة #${d.no || d.id} لـ ${d.client}؟\nهيتم إرجاع المواتير لرصيد الورشة وحذف التحصيل والدين المرتبطين بيها.`)) return;
+    if (!confirm(d.kind === 'visit' ? `إلغاء الزيارة #${d.no} عند ${d.client}؟\n${(d.parts || []).length ? 'قطع الغيار هترجع المخزن، و' : ''}التحصيل والدين المرتبطين بيها هيتحذفوا.` : `إلغاء الفاتورة #${d.no || d.id} لـ ${d.client}؟\nهيتم إرجاع المواتير لرصيد الورشة${(d.parts || []).length ? '، وقطع الغيار للمخزن،' : ''} وحذف التحصيل والدين المرتبطين بيها.`)) return;
+    returnParts(d.parts);
     (d.taken || []).forEach(t => {
         const ex = db.stock.find(s => s.client === d.client && s.item === t.item && s.worker === t.worker);
         if (ex) ex.qty += t.qty;
@@ -1041,6 +1394,7 @@ function addExpense() {
 }
 function deleteExpense(id) {
     const e = db.expenses.find(x => sameId(x.id, id));
+    if (e && e.ref && db.partBuys.some(b => sameId(b.id, e.ref))) { alert('ده شرا قطع غيار. الغيه من «مخزن قطع الغيار» ← «شرا»، عشان الكمية تتشال من المخزن كمان.'); return; }
     if (!e || !confirm(`حذف مصروف "${e.item}" (${fmt(e.amount)} ج)؟`)) return;
     reverseApplied(e);
     db.expenses = db.expenses.filter(x => !sameId(x.id, id));
@@ -1102,15 +1456,17 @@ function openClient(encName) {
 }
 
 function clientStatementMsg(name) {
-    const st = clientStockText(name) || 'لا يوجد';
-    const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name && openRem(d) > 0);
-    const total = debts.reduce((s, d) => s + openRem(d), 0);
-    let m = `كشف حساب من ${shopName()}\nالعميل: ${name}\nالتاريخ: ${todayStr()}\n\nالمواتير الموجودة لكم بالورشة: ${st}\n`;
-    if (debts.length) {
-        m += `\nالمبالغ المتبقية:\n` + debts.map(d => `• ${d.note || 'دين'} (${d.date}): ${fmt(openRem(d))} ج`).join('\n');
-        m += `\n\nإجمالي المتبقي: ${fmt(total)} ج`;
-    } else m += `\nلا توجد مبالغ متبقية على حسابكم ✅`;
-    return m;
+    const s = statementData(name);
+    // الرسالة ليها طول محدود: كل اللي عليه باقي، ومعاه أحدث الفواتير المدفوعة لحد 15
+    const paidRoom = Math.max(0, 15 - s.bills.filter(b => b.rem > 0).length);
+    const paid = s.bills.filter(b => b.rem <= 0), shown = new Set(paid.slice(0, paidRoom));
+    let m = `${msgHead('كشف حساب')}العميل: ${name}\nالتاريخ: ${todayStr()}\n\nالمواتير الموجودة لكم بالورشة: ${s.motors}\n`;
+    s.bills.filter(b => b.rem > 0 || shown.has(b)).forEach(b => {
+        m += `\n${b.title} (${recDate(b.o)})\n${b.lines.join('، ')}\nالإجمالي ${fmt(b.total)} | المدفوع ${fmt(b.paid)} | الباقي ${fmt(b.rem)}\n`;
+    });
+    if (paid.length > shown.size) m += `\nو${paid.length - shown.size} فاتورة أقدم مدفوعة بالكامل\n`;
+    if (s.others.length) m += `\nمبالغ تانية:\n` + s.others.map(d => `• ${clientText(d.note) || 'مبلغ سابق'} (${recDate(d)}): ${fmt(openRem(d))} ج`).join('\n') + '\n';
+    return m + (s.total > 0 ? `\nإجمالي المتبقي: ${fmt(s.total)} ج` : `\nلا توجد مبالغ متبقية على حسابكم ✅`);
 }
 
 function statementWa(encName) {
@@ -1126,7 +1482,8 @@ function renderClientDetail() {
     const delivs = db.deliveries.filter(d => d.client === name);
     const pays = db.payments.filter(p => p.client === name);
     const debts = db.debts.filter(d => d.type === 'receivable' && d.name === name);
-    const totalWork = delivs.reduce((s, d) => s + (Number(d.total) || 0), 0);
+    const sales = db.partSales.filter(x => x.client === name);
+    const totalWork = sumOf(delivs, d => d.total) + sumOf(sales, x => x.total);
     const totalPaid = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const debt = clientReceivable(name);
 
@@ -1135,6 +1492,7 @@ function renderClientDetail() {
         <div class="item-header" style="font-size:1.05rem"><span>${esc(name)}</span><span class="muted">${esc(phone) || 'بدون رقم'}</span></div>
         <div class="flex-actions">
             <button class="btn btn-whatsapp btn-small" onclick="sendWhatsApp(db.clients[currentClient], clientStatementMsg(currentClient))">كشف حساب واتساب 💬</button>
+            <button class="btn btn-outline btn-small" onclick="printStatement('${enc(name)}')">طباعة الكشف / PDF 🖨️</button>
             <button class="btn btn-outline btn-small" onclick="editClient()">تعديل ✏️</button>
             <button class="btn btn-del btn-small" onclick="deleteClient()">حذف 🗑️</button>
         </div>
@@ -1142,15 +1500,16 @@ function renderClientDetail() {
     <div class="stat-grid">
         <div class="stat-box"><div>مواتير بالورشة</div><div class="stat-val" style="color:var(--accent)">${fmt(stock.reduce((s, x) => s + x.qty, 0))}</div></div>
         <div class="stat-box"><div>عليه دين</div><div class="stat-val" style="color:var(--danger)">${fmt(debt)} ج</div></div>
-        <div class="stat-box"><div>إجمالي الشغل</div><div class="stat-val">${fmt(totalWork)} ج</div></div>
+        <div class="stat-box"><div>إجمالي الشغل${sales.length ? ' والقطع' : ''}</div><div class="stat-val">${fmt(totalWork)} ج</div></div>
         <div class="stat-box"><div>إجمالي المدفوع</div><div class="stat-val" style="color:var(--success)">${fmt(totalPaid)} ج</div></div>
     </div>
     <div class="list-title">المواتير بالورشة</div>
     ${stock.map(s => `<div class="item-box"><div class="item-header"><span>${esc(s.item)}</span><span class="badge badge-in">${s.qty}</span></div><div class="muted">الفني: ${esc(s.worker)} | ${esc(s.date)}</div></div>`).join('') || '<div class="empty">لا يوجد</div>'}
     <div class="list-title">الديون المفتوحة</div>
     ${debts.filter(d => openRem(d) > 0).map(debtBox).join('') || '<div class="empty">لا يوجد</div>'}
-    <div class="list-title">الفواتير</div>
+    <div class="list-title">الفواتير والزيارات</div>
     ${delivs.map(deliveryBox).join('') || '<div class="empty">لا يوجد</div>'}
+    ${sales.length ? '<div class="list-title">قطع غيار اشتراها</div>' + sales.map(saleBox).join('') : ''}
     <div class="list-title">التحصيلات</div>
     ${pays.map(paymentBox).join('') || '<div class="empty">لا يوجد</div>'}`;
 }
@@ -1167,6 +1526,7 @@ function editClient() {
         if (allClientNames().includes(nn) && !confirm(`فيه عميل اسمه "${nn}" بالفعل. تدمج الحسابين؟`)) return;
         db.stock.forEach(s => { if (s.client === old) s.client = nn; });
         db.deliveries.forEach(d => { if (d.client === old) d.client = nn; });
+        db.partSales.forEach(x => { if (x.client === old) x.client = nn; });
         db.payments.forEach(p => { if (p.client === old) p.client = nn; });
         db.debts.forEach(d => { if (d.type === 'receivable' && d.name === old) d.name = nn; });
         delete db.clients[old];
@@ -1203,11 +1563,6 @@ function removeWorker(encName) {
     if (!confirm(`حذف "${name}" من قائمة الفنيين؟\n(شغله القديم هيفضل في السجلات)`)) return;
     db.workers = db.workers.filter(w => w !== name);
     saveDB(); refreshAll();
-}
-function saveShopName() {
-    db.meta.shopName = val('shopNameInput');
-    saveDB();
-    alert('تم حفظ اسم الورشة ✅');
 }
 
 /* ================= النسخ الاحتياطي ================= */
@@ -1263,7 +1618,7 @@ function importData(event) {
     reader.readAsText(file);
 }
 
-function hasAnyData() { return db.stock.length || db.deliveries.length || db.payments.length || db.debts.length || db.expenses.length || db.wages.length; }
+function hasAnyData() { return db.stock.length || db.deliveries.length || db.payments.length || db.debts.length || db.expenses.length || db.wages.length || db.parts.length; }
 function daysSinceBackup() { return db.meta.lastBackup ? Math.floor((Date.now() - db.meta.lastBackup) / 86400000) : null; }
 function updateBackupAlert() {
     const box = document.getElementById('backupAlert');
@@ -1569,6 +1924,7 @@ function undoWa(u) {
     } else if (u.type === 'out') {
         const d = db.deliveries.find(x => sameId(x.id, u.delivery));
         if (d) {
+            returnParts(d.parts);
             (d.taken || []).forEach(t => {
                 const ex = db.stock.find(s => s.client === d.client && s.item === t.item && s.worker === t.worker);
                 if (ex) ex.qty += t.qty;
@@ -1646,8 +2002,9 @@ function renderWorker() {
     html += '<div class="list-title">أعمال منفذة ومسلّمة:</div>';
     html += wDelivs.map(d => `
         <div class="item-box" style="border-right-color:var(--success)">
-            <div class="item-header"><span>${esc(d.client)}</span><span>${fmt(d.total)} ج</span></div>
-            <div>${d.items.map(i => `${esc(i.desc)} (${i.qty} × ${fmt(i.price)})`).join(' + ')}</div>
+            <div class="item-header"><span>${d.kind === 'visit' ? '🚗 زيارة: ' : ''}${esc(d.client)}</span><span>${fmt(d.total)} ج</span></div>
+            <div>${itemsLine(d, ' + ')}</div>
+            ${invPartsHtml(d)}
             <div class="muted">${esc(d.date)}</div>
         </div>`).join('') || '<div class="empty">لا يوجد شغل مسلّم مسجل بعد</div>';
     html += '<div class="list-title">الأجور والسُلف:</div>';
@@ -1676,13 +2033,26 @@ function debtBox(d) {
         </div>
     </div>`;
 }
+function visitInfo(d) {
+    const rem = sumOf(db.debts.filter(x => sameId(x.ref, d.id)), openRem);
+    return `<div>${[d.phone && '📞 ' + d.phone, d.place && '📍 ' + d.place].filter(Boolean).map(esc).join(' | ')}</div>
+        <div><strong style="color:${rem > 0 ? 'var(--danger)' : 'var(--success)'}">${rem > 0 ? `باقي عليه: ${fmt(rem)} ج` : 'مدفوعة بالكامل'}</strong></div>`;
+}
+// البنود، وتحتها سعر الشغل كله لو متسجل
+function itemsLine(d, sep) {
+    return d.items.map(i => esc(i.desc) + (d.kind === 'visit' ? '' : ` (${i.price ? `${i.qty} × ${fmt(i.price)}` : i.qty})`)).join(sep) + (d.labor > 0 ? `<br>${d.kind === 'visit' ? 'حساب الزيارة' : 'سعر الشغل'}: <strong>${fmt(d.labor)} ج</strong>` : '');
+}
 function deliveryBox(d) {
     return `<div class="item-box" style="border-right-color:var(--success)">
-        <div class="item-header"><span>#${esc(d.no || d.id)} - ${esc(d.client)} (${esc(d.worker)})</span><span>${fmt(d.total)} ج</span></div>
-        <div>${d.items.map(i => `${esc(i.desc)} (${i.qty} × ${fmt(i.price)})`).join(' | ')}</div>
+        <div class="item-header"><span>${d.kind === 'visit' ? '🚗 زيارة ' : ''}#${esc(d.no || d.id)} - ${esc(d.client)} (${esc(d.worker)})</span><span>${fmt(d.total)} ج</span></div>
+        <div>${itemsLine(d, ' | ')}</div>
         <div class="muted">${esc(d.date)} | المدفوع: ${fmt(d.paid)} ج (${esc(d.method)})${Number(d.discount) > 0 ? ` | خصم ${fmt(d.discount)}` : ''}</div>
+        ${d.kind === 'visit' ? visitInfo(d) : ''}
+        ${invPartsHtml(d)}
         <div class="flex-actions">
-            <button class="btn btn-whatsapp btn-small" onclick="sendInvoice('${d.id}')">إرسال الفاتورة واتساب 💬</button>
+            <button class="btn btn-whatsapp btn-small" onclick="sendInvoice('${d.id}')">إرسال واتساب 💬</button>
+            <button class="btn btn-outline btn-small" onclick="printInvoice('${d.id}')">طباعة / PDF 🖨️</button>
+            <button class="btn btn-outline btn-small" onclick="openInvParts('${d.id}')">${(d.parts || []).length ? 'تعديل القطع' : 'إضافة قطع'} 🔩</button>
             <button class="btn btn-del btn-small" onclick="deleteDelivery('${d.id}')">إلغاء 🗑️</button>
         </div>
     </div>`;
@@ -1766,14 +2136,14 @@ function computeReport() {
     const WG = db.wages.filter(inR).filter(x => !W || x.worker === W);
     const D = db.deliveries.filter(inR).filter(x => !W || x.worker === W);
     const I = db.intake.filter(inR).filter(x => !W || x.worker === W);
-    const motorsOut = sumOf(D, d => d.taken && d.taken.length ? sumOf(d.taken, t => t.qty) : sumOf(d.items, i => i.qty));
+    const motorsOut = sumOf(D.filter(d => d.kind !== 'visit'), d => d.taken && d.taken.length ? sumOf(d.taken, t => t.qty) : sumOf(d.items, i => i.qty));
     const byMethod = { 'نقدي': 0, 'فودافون كاش': 0, 'إنستاباي': 0 };
     P.forEach(p => byMethod[p.method] = (byMethod[p.method] || 0) + (Number(p.amount) || 0));
     const byCat = {};
     E.forEach(e => byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0));
     const income = sumOf(P, p => p.amount), expSum = sumOf(E, e => e.amount), wageSum = sumOf(WG, w => w.amount);
     const workValue = sumOf(D, d => d.total);
-    return { R, W, P, E, WG, D, I, motorsOut, byMethod, byCat, income, expSum, wageSum, outgo: expSum + wageSum, workValue,
+    return { parts: partsReport(inR), R, W, P, E, WG, D, I, motorsOut, byMethod, byCat, income, expSum, wageSum, outgo: expSum + wageSum, workValue,
         motorsIn: sumOf(I, i => i.qty), overdueDays: Number(document.getElementById('repOverdue').value) };
 }
 
@@ -1804,7 +2174,7 @@ function renderReport() {
         r.D.length ? trTotal(['الإجمالي', '', r.D.length + ' فاتورة', '', r.workValue, sumOf(r.D, d => d.paid)]) : '');
 
     if (!r.W) {
-        const profit = r.income - r.outgo;
+        const profit = r.income - r.outgo, sold = r.workValue + r.parts.sales;
         html += `<div class="kpi">
             <div>💰 الداخل (تحصيلات)<b style="color:var(--success)">${fmt(r.income)}</b></div>
             <div>💸 الخارج (مصاريف وأجور)<b style="color:var(--danger)">${fmt(r.outgo)}</b></div>
@@ -1828,7 +2198,13 @@ function renderReport() {
         html += `<div class="rep-section"><h4>📈 الأرباح</h4>${tbl(['البيان', 'المبلغ'], [
             tr(['الداخل (التحصيلات)', r.income]), tr(['− الخارج (مصروفات وأجور)', r.outgo])],
             trTotal(['صافي الربح (فلوس فعلية)', profit]) +
-            tr(['<span class="muted">ربح على أساس الشغل المسلّم (قيمة الفواتير − الخارج)، حتى لو لسه ما اتحصّلش</span>', r.workValue - r.outgo]))}</div>`;
+            tr(['<span class="muted">ربح على أساس الشغل المسلّم (قيمة الفواتير وبيع القطع − الخارج)، حتى لو لسه ما اتحصّلش</span>', sold - r.outgo]))}</div>`;
+
+        const V = r.D.filter(d => d.kind === 'visit');
+        if (V.length) html += `<div class="rep-section"><h4>🚗 الزيارات (${V.length})</h4>${tbl(['التاريخ', 'العميل', 'المكان', 'الحساب', 'الباقي'],
+            V.map(d => tr([esc(recDate(d)), esc(d.client), esc(d.place || ''), d.total, sumOf(db.debts.filter(x => sameId(x.ref, d.id)), openRem)])),
+            trTotal(['الإجمالي', '', '', sumOf(V, d => d.total), sumOf(V, d => sumOf(db.debts.filter(x => sameId(x.ref, d.id)), openRem))]))}</div>`;
+        html += partsReportHtml(r.parts);
 
         const wk = {};
         const ensureW = n => wk[n] = wk[n] || { n: 0, v: 0, inQ: 0, wage: 0 };
@@ -1876,6 +2252,7 @@ function renderReport() {
 }
 
 function printReport() {
+    document.body.classList.remove('print-doc');
     renderReport();
     const r = getRange();
     const W = document.getElementById('repWorker').value;
@@ -1901,6 +2278,7 @@ function shareReportWa() {
         t += `💸 الخارج: ${fmt(r.outgo)} ج\n   (مصروفات ${fmt(r.expSum)} - أجور ${fmt(r.wageSum)})\n`;
         t += `📈 صافي الربح: ${fmt(r.income - r.outgo)} ج\n\n`;
         t += `🧾 قيمة الشغل المسلّم: ${fmt(r.workValue)} ج (${r.D.length} فاتورة)\n⚙️ مواتير استلمناها: ${fmt(r.motorsIn)} | سلّمناها: ${fmt(r.motorsOut)}\n`;
+        if (r.parts.sales || r.parts.used) t += `🔩 بيع قطع غيار: ${fmt(r.parts.sales)} ج | قطع للصيانة: ${fmt(r.parts.used)} ج\n`;
     } else {
         t += `🧾 قيمة شغله: ${fmt(r.workValue)} ج (${r.D.length} فاتورة)\n⚙️ استلم: ${fmt(r.motorsIn)} | سلّم: ${fmt(r.motorsOut)}\n👷‍♂️ أجور اتصرفت له: ${fmt(r.wageSum)} ج\n`;
     }
@@ -1911,6 +2289,449 @@ function shareReportWa() {
     shareText(t);
 }
 
+
+/* ================= مخزن قطع غيار الورشة =================
+   الكمية الموجودة في part.qty. الحركات بتتقرا من مصدرها:
+   الفواتير (deliveries.parts) والبيع (partSales) والشرا (partBuys) والجرد (partAdj). */
+const CASH_CLIENT = 'زبون نقدي';
+const r3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
+const fq = n => r3(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const qtyText = p => `${fq(p.qty)} ${p.unit}`;
+const partById = id => db.parts.find(p => sameId(p.id, id));
+// الاسم اللي العميل بيشوفه: من غير مقاس ولا نوع ولا ماركة («بلي 6205 SKF» بقت «بلي»)
+function shortName(name) {
+    const w = String(name || '').trim().split(/\s+/), i = w.findIndex(x => /[0-9٠-٩۰-۹a-z]/i.test(x));
+    return (i > 0 ? w.slice(0, i) : i === 0 ? w.filter(x => !/[0-9٠-٩۰-۹a-z]/i.test(x)) : w).join(' ') || 'قطعة غيار';
+}
+// السلك جزء من اللف، فمش بيتكتب للعميل في الصيانة إلا لو اتحدد له اسم
+const autoPub = name => /^(ال)?سلك/.test(normAr(name)) ? '' : shortName(name);
+const pubName = x => { const p = partById(x.partId); return p && p.pub !== undefined ? p.pub : autoPub(x.name); };
+const partsCost = list => sumOf(list || [], x => x.qty * x.cost);
+const partsValue = list => sumOf(list || [], x => x.qty * x.price);
+const isLow = p => p.qty <= (Number(p.min) || 0);
+
+function partOut(x) {
+    const p = partById(x.partId);
+    if (p) p.qty = r3(p.qty - x.qty);
+}
+// دخول بضاعة: متوسط سعر الشرا بيتحسب على الموجود والجديد
+function partIn(p, qty, cost) {
+    const old = Math.max(0, p.qty);
+    p.cost = Math.round((old * p.cost + qty * cost) / (old + qty) * 100) / 100;
+    p.qty = r3(p.qty + qty);
+}
+// يرجّع القطع للمخزن، ولو الصنف كان اتمسح بيرجع تاني
+function returnParts(list) {
+    (list || []).forEach(x => {
+        const p = partById(x.partId);
+        if (p) partIn(p, x.qty, x.cost);
+        else db.parts.unshift(stamp({ id: x.partId, name: x.name, unit: x.unit, qty: x.qty, cost: x.cost, sell: x.price, min: 0 }));
+    });
+}
+
+/* ---- صفوف اختيار القطع (للفاتورة والبيع والشرا) ---- */
+function addPartRow(boxId, x) {
+    const buy = boxId === 'buyRows', noPrice = boxId === 'invPartRows';
+    const div = document.createElement('div');
+    div.className = 'part-row';
+    div.innerHTML = `
+        <div class="part-top">
+            <div class="ac-wrap" style="flex:1"><input type="text" class="part-name" autocomplete="off" placeholder="اكتب اسم القطعة واختارها"><div class="ac-list"></div></div>
+            <button class="btn btn-danger btn-small part-del">✕</button>
+        </div>
+        <div class="part-nums">
+            <div><label class="part-unit">الكمية</label><input type="number" step="any" inputmode="decimal" class="part-qty"></div>
+            ${noPrice ? '' : `<div><label>${buy ? 'سعر شرا الواحد' : 'سعر الواحد'}</label><input type="number" step="any" inputmode="decimal" class="part-price"></div>`}
+            ${buy ? '<div><label>سعر البيع</label><input type="number" step="any" inputmode="decimal" class="part-sell"></div>' : ''}
+        </div>
+        <div class="muted part-left"></div>`;
+    document.getElementById(boxId).appendChild(div);
+    const input = div.querySelector('.part-name'), list = div.querySelector('.ac-list');
+    const show = () => {
+        const words = normAr(input.value).toLowerCase().split(' ').filter(Boolean);
+        const hits = db.parts.filter(p => { const n = normAr(p.name).toLowerCase(); return words.every(w => n.includes(w)); })
+            .sort((a, b) => a.name.localeCompare(b.name, 'ar')).slice(0, 30);
+        list.innerHTML = hits.map(p => `<div class="ac-item" data-id="${esc(p.id)}"><div class="ac-name">${esc(p.name)}</div><span class="ac-tag ${isLow(p) ? '' : 'client'}">فاضل ${esc(qtyText(p))}</span></div>`).join('')
+            || `<div class="empty">${db.parts.length ? 'مفيش صنف بالاسم ده في المخزن' : 'المخزن لسه فاضي. ضيف الأصناف من «مخزن الورشة»'}</div>`;
+        list.querySelectorAll('.ac-item').forEach(el => {
+            el.addEventListener('mousedown', e => e.preventDefault());
+            el.addEventListener('click', () => { pickPart(div, el.dataset.id); list.style.display = 'none'; });
+        });
+        list.style.display = 'block';
+    };
+    input.addEventListener('focus', show);
+    input.addEventListener('input', () => { div.dataset.id = ''; div.querySelector('.part-left').innerText = ''; show(); partRowsChanged(); });
+    input.addEventListener('blur', () => setTimeout(() => { list.style.display = 'none'; }, 150));
+    div.querySelectorAll('.part-nums input').forEach(i => i.addEventListener('input', partRowsChanged));
+    div.querySelector('.part-del').onclick = () => { div.remove(); partRowsChanged(); };
+    if (x) {
+        pickPart(div, x.partId, x);
+        div.querySelector('.part-qty').value = x.qty;
+    }
+    return div;
+}
+function pickPart(div, id, snap) {
+    const p = partById(id) || (snap && { id, name: snap.name, unit: snap.unit, qty: 0, cost: snap.cost, sell: snap.price });
+    if (!p) return;
+    div.dataset.id = p.id;
+    div.querySelector('.part-name').value = p.name;
+    div.querySelector('.part-unit').innerText = `الكمية (${p.unit})`;
+    div.querySelector('.part-left').innerText = `فاضل في المخزن: ${qtyText(p)}`;
+    const q = div.querySelector('.part-qty'), pr = div.querySelector('.part-price'), s = div.querySelector('.part-sell');
+    if (!q.value && p.unit === 'قطعة') q.value = 1;
+    if (pr) pr.value = (s ? p.cost : p.sell) || '';
+    if (s) s.value = p.sell || '';
+    partRowsChanged();
+}
+function partRowsChanged() { calcOutTotals(); calcVisit(); calcBuy(); calcSale(); }
+
+// بيقرا الصفوف. لو فيه غلطة بيقول عليها ويرجّع null
+function readPartRows(boxId) {
+    const out = [];
+    for (const div of document.querySelectorAll(`#${boxId} .part-row`)) {
+        const name = div.querySelector('.part-name').value.trim();
+        const qty = r3(div.querySelector('.part-qty').value);
+        if (!name && !qty) continue;
+        const p = partById(div.dataset.id);
+        if (!p) { alert(name ? `«${name}» مش متسجل في مخزن الورشة.\nاختار الصنف من القايمة اللي بتظهر، أو ضيفه للمخزن الأول.` : 'اختار الصنف من القايمة'); return null; }
+        if (!(qty > 0)) { alert(`اكتب كمية ${p.name}`); return null; }
+        const pr = div.querySelector('.part-price'), s = div.querySelector('.part-sell');
+        const price = pr ? Number(pr.value) || 0 : p.sell;
+        if (price < 0) { alert(`سعر ${p.name} مش مظبوط`); return null; }
+        out.push({ partId: p.id, name: p.name, unit: p.unit, qty, price, cost: p.cost, ...(s ? { sell: Number(s.value) || 0 } : {}) });
+    }
+    return out;
+}
+const rowsTotal = boxId => [...document.querySelectorAll(`#${boxId} .part-row`)].reduce((s, d) => s + (d.dataset.id ? (Number(d.querySelector('.part-qty').value) || 0) * (Number(d.querySelector('.part-price').value) || 0) : 0), 0);
+
+// تنبيه لو المطلوب أكتر من الموجود. back = قطع هترجع المخزن الأول (تعديل فاتورة)
+function confirmEnough(list, back) {
+    const need = {};
+    list.forEach(x => need[x.partId] = r3((need[x.partId] || 0) + x.qty));
+    (back || []).forEach(x => { if (x.partId in need) need[x.partId] = r3(need[x.partId] - x.qty); });
+    const short = Object.keys(need).map(id => ({ p: partById(id), n: need[id] })).filter(o => o.n > 0 && o.n > o.p.qty);
+    return !short.length || confirm('الكمية في المخزن مش كفاية:\n' + short.map(o => `• ${o.p.name}: فاضل ${qtyText(o.p)}`).join('\n') + '\n\nتكمل برضه؟ (العدد هيطلع بالسالب لحد ما تسجل الشرا أو تعمل جرد)');
+}
+
+/* ---- الشاشة ---- */
+let partsTab = 'stock';
+const PART_TABS = [['stock', 'ptStock', '📦 المخزن'], ['buy', 'ptBuy', '➕ شرا'], ['sale', 'ptSale', '🧾 بيع'], ['log', 'ptLog', '🔁 الحركة']];
+function openParts(tab) { partsTab = tab || 'stock'; openScreen('partsScreen', '🔩 مخزن الورشة'); }
+function setPartsTab(t) { partsTab = t; renderParts(); window.scrollTo(0, 0); }
+function renderParts() {
+    document.getElementById('partsTabs').innerHTML = PART_TABS.map(([k, , t]) => `<button class="chip ${k === partsTab ? 'active' : ''}" onclick="setPartsTab('${k}')">${t}</button>`).join('');
+    PART_TABS.forEach(([k, id]) => document.getElementById(id).style.display = k === partsTab ? 'block' : 'none');
+    if (partsTab === 'stock') renderPartsList();
+    if (partsTab === 'buy') {
+        if (!document.querySelector('#buyRows .part-row')) addPartRow('buyRows');
+        calcBuy();
+        document.getElementById('buyList').innerHTML = db.partBuys.map(buyBox).join('') || '<div class="empty">لسه مفيش شرا متسجل</div>';
+    }
+    if (partsTab === 'sale') {
+        if (!document.querySelector('#saleRows .part-row')) addPartRow('saleRows');
+        calcSale();
+        document.getElementById('saleList').innerHTML = db.partSales.map(saleBox).join('') || '<div class="empty">لسه مفيش بيع متسجل</div>';
+    }
+    if (partsTab === 'log') renderPartsLog();
+}
+
+function partTotals() {
+    const t = {};
+    const add = (list, k) => (list || []).forEach(x => { (t[x.partId] = t[x.partId] || { used: 0, sold: 0 })[k] += x.qty; });
+    db.deliveries.forEach(d => add(d.parts, 'used'));
+    db.partSales.forEach(s => add(s.items, 'sold'));
+    return t;
+}
+function renderPartsList() {
+    const low = db.parts.filter(isLow).length;
+    document.getElementById('partsStats').innerHTML = `
+        <div class="stat-box"><div>قيمة الموجود (بسعر الشرا)</div><div class="stat-val" style="color:var(--accent)">${fmt(sumOf(db.parts, p => Math.max(0, p.qty) * p.cost))} ج</div></div>
+        <div class="stat-box"><div>أصناف ناقصة أو خلصت</div><div class="stat-val" style="color:${low ? 'var(--danger)' : 'var(--success)'}">${low} من ${db.parts.length}</div></div>`;
+    const words = normAr(val('partsFilter')).toLowerCase().split(' ').filter(Boolean);
+    const t = partTotals();
+    const list = db.parts.filter(p => { const n = normAr(p.name).toLowerCase(); return words.every(w => n.includes(w)); })
+        .sort((a, b) => isLow(b) - isLow(a) || a.name.localeCompare(b.name, 'ar'));
+    document.getElementById('partsList').innerHTML = list.map(p => {
+        const x = t[p.id] || { used: 0, sold: 0 };
+        return `<div class="item-box" style="border-right-color:${isLow(p) ? 'var(--danger)' : 'var(--accent)'}">
+            <div class="item-header"><span>${esc(p.name)}</span><span class="badge ${isLow(p) ? 'badge-debt' : 'badge-out'}">فاضل ${esc(qtyText(p))}</span></div>
+            <div>شرا: ${fmt(p.cost)} ج | بيع: ${fmt(p.sell)} ج</div>
+            <div class="muted">اتصرف للصيانة: ${fq(x.used)} | اتباع: ${fq(x.sold)}</div>
+            <div class="flex-actions">
+                <button class="btn btn-outline btn-small" onclick="countPart('${esc(p.id)}')">جرد 📋</button>
+                <button class="btn btn-outline btn-small" onclick="openPartForm('${esc(p.id)}')">تعديل ✏️</button>
+                <button class="btn btn-outline btn-small" onclick="partHistory('${esc(p.id)}')">الحركة 🔁</button>
+                <button class="btn btn-del btn-small" onclick="deletePart('${esc(p.id)}')">🗑️</button>
+            </div></div>`;
+    }).join('') || `<div class="empty">${db.parts.length ? 'مفيش صنف بالاسم ده' : 'المخزن لسه فاضي. ابدأ بإضافة السلك والبلي والمراوح اللي عندك'}</div>`;
+}
+
+let editingPart = null, pfPubTyped = false;
+function openPartForm(id) {
+    const p = id ? partById(id) : null;
+    editingPart = p ? p.id : null;
+    document.getElementById('partFormTitle').innerText = p ? 'تعديل الصنف' : 'إضافة صنف جديد';
+    document.getElementById('pfName').value = p ? p.name : '';
+    document.getElementById('pfUnit').value = p ? p.unit : 'قطعة';
+    pfPubTyped = !!p;
+    document.getElementById('pfPub').value = p ? pubName({ partId: p.id, name: p.name }) : '';
+    document.getElementById('pfQty').value = '';
+    document.getElementById('pfCost').value = p ? p.cost || '' : '';
+    document.getElementById('pfSell').value = p ? p.sell || '' : '';
+    document.getElementById('pfMin').value = p ? p.min || '' : '';
+    document.getElementById('pfQtyGroup').style.display = p ? 'none' : 'block';
+    document.getElementById('pfHint').style.display = p ? 'none' : 'block';
+    document.getElementById('partForm').style.display = 'block';
+    document.getElementById('partFormBtn').style.display = 'none';
+    document.getElementById('partForm').scrollIntoView({ block: 'center' });
+}
+function closePartForm() {
+    editingPart = null;
+    document.getElementById('partForm').style.display = 'none';
+    document.getElementById('partFormBtn').style.display = 'flex';
+}
+function savePart() {
+    const name = val('pfName'), unit = document.getElementById('pfUnit').value;
+    const cost = num('pfCost'), sell = num('pfSell'), min = num('pfMin'), qty = r3(num('pfQty'));
+    if (!name) { alert('اكتب اسم الصنف'); return; }
+    if ([cost, sell, min, qty].some(n => n < 0)) { alert('الأرقام لازم تكون صفر أو أكتر'); return; }
+    if (db.parts.some(p => normAr(p.name) === normAr(name) && !sameId(p.id, editingPart))) { alert('الصنف ده موجود في المخزن بالفعل'); return; }
+    const p = editingPart && partById(editingPart);
+    const pub = val('pfPub');
+    if (p) Object.assign(p, { name, unit, cost, sell, min, pub });
+    else {
+        const n = stamp({ name, unit, qty, cost, sell, min, pub });
+        db.parts.unshift(n);
+        if (qty > 0) db.partAdj.unshift(stamp({ partId: n.id, name, unit, from: 0, to: qty, open: true }));
+    }
+    saveDB(); closePartForm(); refreshAll();
+}
+function countPart(id) {
+    const p = partById(id);
+    if (!p) return;
+    const v = prompt(`جرد «${p.name}»\nالمسجل: ${qtyText(p)}\nاكتب الموجود فعلاً:`, p.qty);
+    if (v === null) return;
+    const q = r3(toEnDigits(v));
+    if (!v.trim() || isNaN(Number(toEnDigits(v))) || q < 0) { alert('اكتب رقم صحيح'); return; }
+    if (q === p.qty) return;
+    db.partAdj.unshift(stamp({ partId: p.id, name: p.name, unit: p.unit, from: p.qty, to: q }));
+    p.qty = q;
+    saveDB(); refreshAll();
+}
+function deletePart(id) {
+    const p = partById(id);
+    if (!p || !confirm(`حذف «${p.name}» من المخزن؟${p.qty > 0 ? `\nلسه فاضل منه ${qtyText(p)}.` : ''}\n(الفواتير القديمة هتفضل زي ما هي)`)) return;
+    db.parts = db.parts.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+function partHistory(id) {
+    document.getElementById('partsLogFilter').value = partById(id).name;
+    setPartsTab('log');
+}
+
+/* ---- الشرا ---- */
+function calcBuy() { document.getElementById('buyTotal').innerText = fmt(rowsTotal('buyRows')); }
+function saveBuy() {
+    const items = readPartRows('buyRows');
+    if (!items) return;
+    if (!items.length) { alert('اختار صنف واحد على الأقل'); return; }
+    const supplier = val('buySupplier'), credit = document.getElementById('buyPay').value === 'credit';
+    const total = Math.round(partsValue(items) * 100) / 100;
+    if (total <= 0) { alert('اكتب سعر الشرا'); return; }
+    if (credit && !supplier) { alert('اكتب اسم المورد عشان الدين يتسجل ليه'); return; }
+    items.forEach(x => {
+        const p = partById(x.partId);
+        partIn(p, x.qty, x.price);
+        if (x.sell > 0) p.sell = x.sell;
+    });
+    const b = stamp({ supplier, credit, total, items: items.map(x => ({ partId: x.partId, name: x.name, unit: x.unit, qty: x.qty, price: x.price })) });
+    db.partBuys.unshift(b);
+    const note = 'قطع غيار: ' + items.map(x => `${x.name} (${qtyText(x)})`).join(' + ');
+    if (credit) db.debts.unshift(stamp({ type: 'payable', name: supplier, amount: total, paid: 0, note, ref: b.id }));
+    else db.expenses.unshift(stamp({ category: 'مشتريات خامات', item: note + (supplier ? ` من ${supplier}` : ''), amount: total, ref: b.id }));
+    saveDB();
+    document.getElementById('buyRows').innerHTML = '';
+    document.getElementById('buySupplier').value = '';
+    refreshAll();
+    alert(`البضاعة دخلت المخزن ✅\n${credit ? `واتسجل ${fmt(total)} ج دين علينا لـ ${supplier}` : `واتسجل ${fmt(total)} ج في المصروفات`}`);
+}
+function deleteBuy(id) {
+    const b = db.partBuys.find(x => sameId(x.id, id));
+    if (!b) return;
+    const debt = db.debts.find(d => sameId(d.ref, b.id));
+    if (debt && Number(debt.paid) > 0) { alert('المورد اتسدد له جزء من الفاتورة دي، فمش هينفع تتلغي.'); return; }
+    if (!confirm(`إلغاء شرا بـ ${fmt(b.total)} ج؟\nالكمية هتتشال من المخزن، و${b.credit ? 'الدين' : 'المصروف'} المرتبط بيها هيتحذف.`)) return;
+    b.items.forEach(x => {
+        const p = partById(x.partId);
+        if (!p) return;
+        const left = p.qty - x.qty, value = p.qty * p.cost - x.qty * x.price;
+        if (left > 0 && value > 0) p.cost = Math.round(value / left * 100) / 100;
+        p.qty = r3(left);
+    });
+    db.expenses = db.expenses.filter(e => !sameId(e.ref, b.id));
+    db.debts = db.debts.filter(d => !sameId(d.ref, b.id));
+    db.partBuys = db.partBuys.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+const partsLine = list => (list || []).map(x => `${esc(x.name)}: ${esc(qtyText(x))} × ${fmt(x.price)}`).join('<br>');
+function buyBox(b) {
+    return `<div class="item-box">
+        <div class="item-header"><span>${esc(b.supplier || 'شرا بضاعة')}</span><span>${fmt(b.total)} ج</span></div>
+        <div>${partsLine(b.items)}</div>
+        <div class="muted">${esc(b.date)} | ${b.credit ? 'آجل على المورد' : 'اتدفع'}</div>
+        <div class="flex-actions"><button class="btn btn-del btn-small" onclick="deleteBuy('${b.id}')">إلغاء 🗑️</button></div>
+    </div>`;
+}
+
+/* ---- البيع ---- */
+let salePaidTouched = false;
+function calcSale() {
+    const total = Math.max(0, Math.round((rowsTotal('saleRows') - num('saleDiscount')) * 100) / 100);
+    document.getElementById('saleTotal').innerText = fmt(total);
+    document.getElementById('salePaidGroup').style.display = document.getElementById('saleMethod').value === 'آجل' ? 'none' : 'block';
+    if (!salePaidTouched) document.getElementById('salePaid').value = total || '';
+    return total;
+}
+function saveSale() {
+    const items = readPartRows('saleRows');
+    if (!items) return;
+    if (!items.length) { alert('اختار صنف واحد على الأقل'); return; }
+    const total = calcSale(), name = val('saleClient'), phone = val('salePhone'), method = document.getElementById('saleMethod').value;
+    const discount = num('saleDiscount'), paid = method === 'آجل' ? 0 : num('salePaid');
+    if (discount < 0 || paid < 0) { alert('الأرقام لازم تكون صفر أو أكتر'); return; }
+    if (total <= 0 && !confirm('المطلوب صفر. تكمل؟')) return;
+    if (paid > total) { alert(`المدفوع (${fmt(paid)}) أكبر من المطلوب (${fmt(total)})`); return; }
+    const rem = Math.round((total - paid) * 100) / 100;
+    if (rem > 0 && !name) { alert('اكتب اسم الزبون عشان الباقي يتسجل عليه'); return; }
+    if (!confirmEnough(items)) return;
+    if (name) ensureClient(name, phone);
+    items.forEach(partOut);
+    const s = stamp({ client: name || CASH_CLIENT, phone, items, discount, total, paid, method });
+    s.no = (db.meta.invoiceSeq = (db.meta.invoiceSeq || 0) + 1);
+    db.partSales.unshift(s);
+    if (paid > 0) db.payments.unshift(stamp({ client: s.client, amount: paid, method, note: `بيع قطع غيار #${s.no}`, ref: s.id }));
+    if (rem > 0) db.debts.unshift(stamp({ type: 'receivable', name, amount: rem, paid: 0, ref: s.id, note: `باقي قطع غيار #${s.no}: ` + items.map(x => x.name).join(' + ') }));
+    saveDB();
+    document.getElementById('saleRows').innerHTML = '';
+    ['saleClient', 'salePhone'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('saleDiscount').value = '0';
+    salePaidTouched = false;
+    refreshAll();
+    const to = phone || db.clients[name];
+    if (to && confirm(`تم حفظ البيع #${s.no} ✅\n\nتبعت الفاتورة للزبون على الواتساب دلوقتي؟`)) sendSale(s.id);
+    else if (!to) alert(`تم حفظ البيع #${s.no} ✅`);
+}
+// رسالة الزبون: الأصناف والإجمالي بس، من غير سعر أي صنف
+function saleMessage(s) {
+    const rem = Math.max(0, s.total - s.paid), debt = db.clients[s.client] !== undefined ? clientReceivable(s.client) : 0;
+    let m = `${msgHead('فاتورة قطع غيار ✅')}رقم الفاتورة: ${s.no}\n${s.client === CASH_CLIENT ? '' : `العميل: ${s.client}\n`}التاريخ: ${s.date}\n\n`;
+    m += saleLines(s).map(x => `• ${x[0]} (${x[1]})`).join('\n');
+    m += `\n\nالإجمالي: ${fmt(s.total)} ج\nالمدفوع: ${fmt(s.paid)} ج (${s.method})`;
+    if (rem > 0) m += `\nباقي الفاتورة: ${fmt(rem)} ج`;
+    if (debt > 0 && debt !== rem) m += `\nإجمالي المتبقي على حسابكم: ${fmt(debt)} ج`;
+    return m;
+}
+function sendSale(id) {
+    const s = db.partSales.find(x => sameId(x.id, id));
+    if (s) sendWhatsApp(db.clients[s.client] || s.phone, saleMessage(s));
+}
+function deleteSale(id) {
+    const s = db.partSales.find(x => sameId(x.id, id));
+    if (!s || !confirm(`إلغاء بيع #${s.no} لـ ${s.client}؟\nالقطع هترجع المخزن، والتحصيل والدين المرتبطين بيه هيتحذفوا.`)) return;
+    returnParts(s.items);
+    db.payments.filter(p => sameId(p.ref, s.id)).forEach(reverseApplied);
+    db.payments = db.payments.filter(p => !sameId(p.ref, s.id));
+    db.debts = db.debts.filter(d => !sameId(d.ref, s.id));
+    db.partSales = db.partSales.filter(x => !sameId(x.id, id));
+    saveDB(); refreshAll();
+}
+function saleBox(s) {
+    return `<div class="item-box" style="border-right-color:var(--success)">
+        <div class="item-header"><span>#${s.no} - ${esc(s.client)}</span><span>${fmt(s.total)} ج</span></div>
+        <div>${partsLine(s.items)}</div>
+        <div class="muted">${esc(s.date)} | المدفوع: ${fmt(s.paid)} ج (${esc(s.method)})${s.discount > 0 ? ` | خصم ${fmt(s.discount)}` : ''}</div>
+        <div class="muted">🔒 التكلفة: ${fmt(partsCost(s.items))} ج | المكسب: ${fmt(s.total - partsCost(s.items))} ج</div>
+        <div class="flex-actions">
+            ${s.phone || db.clients[s.client] ? `<button class="btn btn-whatsapp btn-small" onclick="sendSale('${s.id}')">إرسال واتساب 💬</button>` : ''}
+            <button class="btn btn-outline btn-small" onclick="printSale('${s.id}')">طباعة / PDF 🖨️</button>
+            <button class="btn btn-del btn-small" onclick="deleteSale('${s.id}')">إلغاء 🗑️</button>
+        </div>
+    </div>`;
+}
+
+/* ---- قطع الصيانة ---- */
+function invPartsHtml(d) {
+    if (!d.parts || !d.parts.length) return '';
+    const c = partsCost(d.parts);
+    return `<div class="parts-used"><strong>🔩 قطع من المخزن:</strong><br>${partsLine(d.parts)}
+        <div class="muted">🔒 تكلفة القطع: ${fmt(c)} ج | الباقي بعد القطع: ${fmt((Number(d.total) || 0) - c)} ج</div></div>`;
+}
+let invPartsId = null;
+function openInvParts(id) {
+    const d = db.deliveries.find(x => sameId(x.id, id));
+    if (!d) return;
+    invPartsId = d.id;
+    document.getElementById('invPartsTitle').innerText = `قطع الغيار في ${d.kind === 'visit' ? 'زيارة' : 'فاتورة'} #${d.no || ''} - ${d.client}`;
+    document.getElementById('invPartRows').innerHTML = '';
+    (d.parts || []).forEach(x => addPartRow('invPartRows', x));
+    if (!(d.parts || []).length) addPartRow('invPartRows');
+    openScreen('invPartsScreen', '🔩 قطع الفاتورة', true);
+}
+function saveInvParts() {
+    const d = db.deliveries.find(x => sameId(x.id, invPartsId));
+    if (!d) return;
+    const old = d.parts || [];
+    const before = JSON.stringify(db.parts);
+    returnParts(old.filter(x => !partById(x.partId)).map(x => ({ ...x, qty: 0 }))); // صنف اتمسح: يرجع عشان نقدر نقراه
+    const items = readPartRows('invPartRows');
+    if (!items || !confirmEnough(items, old)) { db.parts = JSON.parse(before); return; }
+    // القطعة اللي كانت على الفاتورة بتفضل بسعرها وتكلفتها وقتها
+    items.forEach(x => { const o = old.find(y => sameId(y.partId, x.partId)); if (o) { x.cost = o.cost; x.price = o.price; } });
+    returnParts(old);
+    items.forEach(partOut);
+    d.parts = items;
+    saveDB();
+    goBack();
+}
+
+/* ---- سجل الحركة ---- */
+function partsEvents() {
+    const L = [];
+    db.deliveries.forEach(d => (d.parts || []).length && L.push({ t: d.kind === 'visit' ? 'صرف لزيارة' : 'صرف للصيانة', c: '#fef3c7;color:#b45309', ts: d.ts, date: recDate(d), who: `${d.kind === 'visit' ? 'زيارة' : 'فاتورة'} #${d.no || ''} - ${d.client} (${d.worker})`, items: d.parts, out: true }));
+    db.partSales.forEach(s => L.push({ t: 'بيع', c: '#dcfce7;color:#15803d', ts: s.ts, date: recDate(s), who: `#${s.no} - ${s.client}`, items: s.items, out: true }));
+    db.partBuys.forEach(b => L.push({ t: 'شرا', c: '#dbeafe;color:#1d4ed8', ts: b.ts, date: recDate(b), who: b.supplier || '', items: b.items }));
+    db.partAdj.forEach(a => L.push({ t: a.open ? 'رصيد أول' : 'جرد', c: '#e2e8f0;color:#334155', ts: a.ts, date: recDate(a), who: `من ${fq(a.from)} بقى ${fq(a.to)}`, items: [], name: a.name, unit: a.unit }));
+    return L.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
+function renderPartsLog() {
+    const words = normAr(val('partsLogFilter')).toLowerCase().split(' ').filter(Boolean);
+    const res = partsEvents().filter(e => { const h = normAr(`${e.t} ${e.who} ${e.name || ''} ${e.date} ${e.items.map(x => x.name).join(' ')}`).toLowerCase(); return words.every(w => h.includes(w)); });
+    document.getElementById('partsLog').innerHTML = res.slice(0, 150).map(e => `<div class="item-box">
+        <div class="item-header"><span><span class="kind" style="background:${e.c}">${e.t}</span> ${esc(e.name || e.who)}</span><span>${e.items.length ? fmt(partsValue(e.items)) + ' ج' : ''}</span></div>
+        <div>${e.items.length ? partsLine(e.items) : esc(e.who + ' ' + e.unit)}</div>
+        <div class="muted">${esc(e.date)}</div></div>`).join('') || '<div class="empty">مفيش حركة</div>';
+}
+
+/* ---- التقرير ---- */
+function partsReport(inR) {
+    const t = {};
+    const g = x => t[x.partId] = t[x.partId] || { name: x.name, unit: x.unit, used: 0, sold: 0, buy: 0 };
+    const D = db.deliveries.filter(inR), S = db.partSales.filter(inR), B = db.partBuys.filter(inR);
+    D.forEach(d => (d.parts || []).forEach(x => g(x).used += x.qty));
+    S.forEach(s => s.items.forEach(x => g(x).sold += x.qty));
+    B.forEach(b => b.items.forEach(x => g(x).buy += x.qty));
+    return { rows: Object.keys(t).map(id => ({ ...t[id], left: partById(id) })).sort((a, b) => a.name.localeCompare(b.name, 'ar')),
+        n: S.length, sales: sumOf(S, s => s.total), salesCost: sumOf(S, s => partsCost(s.items)),
+        used: sumOf(D, d => partsCost(d.parts)), bought: sumOf(B, b => b.total), now: sumOf(db.parts, p => Math.max(0, p.qty) * p.cost) };
+}
+function partsReportHtml(p) {
+    if (!db.parts.length && !p.rows.length) return '';
+    return `<div class="rep-section"><h4>🔩 مخزن الورشة</h4>
+        ${tbl(['البيان', 'المبلغ'], [tr([`بيع قطع غيار (${p.n} فاتورة)`, p.sales]), tr(['تكلفة القطع المباعة', p.salesCost]), tr(['مكسب البيع', p.sales - p.salesCost]),
+            tr(['قطع اتصرفت للصيانة (بالتكلفة)', p.used]), tr(['شرا بضاعة', p.bought]), tr(['قيمة الموجود دلوقتي', p.now])])}
+        <div style="height:10px"></div>
+        ${tbl(['الصنف', 'اتشرى', 'صيانة', 'اتباع', 'فاضل'], p.rows.map(x => `<tr><td>${esc(x.name)} <span class="muted">(${esc(x.unit)})</span></td>${[x.buy, x.used, x.sold].map(n => `<td class="n">${fq(n)}</td>`).join('')}<td class="n">${x.left ? fq(x.left.qty) : '-'}</td></tr>`))}</div>`;
+}
 
 /* ================= تحديث كل الشاشات ================= */
 function refreshAll() {
@@ -1934,7 +2755,7 @@ function refreshAll() {
         const cur = sel.value;
         sel.innerHTML = '<option value="">-- اختر العميل --</option>' + allClientNames().map(c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
         loadClientStock();
-        document.getElementById('outList').innerHTML = db.deliveries.map(deliveryBox).join('') || '<div class="empty">لا يوجد شغل مسلّم بعد</div>';
+        document.getElementById('outList').innerHTML = db.deliveries.filter(d => d.kind !== 'visit').map(deliveryBox).join('') || '<div class="empty">لا يوجد شغل مسلّم بعد</div>';
     }
     if (s === 'cashScreen') document.getElementById('cashList').innerHTML = db.payments.filter(p => p.method === 'نقدي').map(paymentBox).join('') || '<div class="empty">لا يوجد</div>';
     if (s === 'walletScreen') document.getElementById('walletList').innerHTML = db.payments.filter(p => p.method !== 'نقدي').map(paymentBox).join('') || '<div class="empty">لا يوجد</div>';
@@ -1959,6 +2780,13 @@ function refreshAll() {
     }
     if (s === 'wagesScreen') document.getElementById('wagesList').innerHTML = db.wages.map(wageBox).join('') || '<div class="empty">لا يوجد</div>';
     if (s === 'summaryScreen') { fillRepWorkers(); renderReport(); }
+    if (s === 'visitScreen') {
+        if (!document.querySelector('#visitRows .visit-row')) addVisitRow();
+        if (!val('visitDate')) document.getElementById('visitDate').value = isoDay(new Date());
+        calcVisit();
+        document.getElementById('visitList').innerHTML = db.deliveries.filter(d => d.kind === 'visit').sort((a, b) => b.ts - a.ts).map(deliveryBox).join('') || '<div class="empty">لسه مفيش زيارات متسجلة</div>';
+    }
+    if (s === 'partsScreen') renderParts();
     if (s === 'clientsScreen') renderClients();
     if (s === 'clientScreen') renderClientDetail();
     if (s === 'searchScreen') searchClients();
@@ -1967,7 +2795,8 @@ function refreshAll() {
     if (s === 'settingsScreen') {
         renderDriveBox();
         renderWaAutoBox();
-        document.getElementById('shopNameInput').value = db.meta.shopName || '';
+        const h = billHead();
+        [['billName', h.name], ['billWork', h.work], ['billAddr', h.addr], ['billTel', h.tel]].forEach(([id, v]) => document.getElementById(id).value = v);
         document.getElementById('workersListBox').innerHTML = db.workers.map(w => `
             <div class="item-box" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px;">
                 <strong>👨‍🔧 ${esc(w)}</strong>
@@ -1994,8 +2823,10 @@ function dateKeys(r) {
 
 function buildTxns() {
     const L = [];
-    db.deliveries.forEach(d => L.push({ k: 'inv', label: 'فاتورة', color: '#dcfce7;color:#15803d', name: d.client, amount: Number(d.total) || 0, r: d,
-        extra: `#${d.no || ''} | ${d.worker} | ${d.items.map(i => `${i.qty} ${i.desc} × ${fmt(i.price)}`).join(' + ')} | مدفوع ${fmt(d.paid)}`, client: true }));
+    db.deliveries.forEach(d => L.push({ k: d.kind === 'visit' ? 'visit' : 'inv', label: d.kind === 'visit' ? 'زيارة' : 'فاتورة', color: d.kind === 'visit' ? '#ede9fe;color:#6d28d9' : '#dcfce7;color:#15803d', name: d.client, amount: Number(d.total) || 0, r: d,
+        extra: `#${d.no || ''} | ${d.worker}${d.kind === 'visit' ? ` | ${d.place || ''} ${d.phone || ''}` : ''} | ${d.items.map(i => `${i.qty} ${i.desc}` + (i.price ? ` × ${fmt(i.price)}` : '')).join(' + ')}${(d.parts || []).length ? ' | قطع: ' + d.parts.map(x => `${x.name} ${qtyText(x)}`).join(' + ') : ''} | مدفوع ${fmt(d.paid)}`, client: true }));
+    db.partSales.forEach(x => L.push({ k: 'psale', label: 'بيع قطع', color: '#ccfbf1;color:#0f766e', name: x.client, amount: Number(x.total) || 0, r: x,
+        extra: `#${x.no} | ${x.items.map(i => `${i.name} ${qtyText(i)}`).join(' + ')} | مدفوع ${fmt(x.paid)}`, client: x.client !== CASH_CLIENT }));
     db.payments.forEach(p => L.push({ k: 'pay', label: 'تحصيل', color: '#dbeafe;color:#1d4ed8', name: p.client, amount: Number(p.amount) || 0, r: p, extra: `${p.method}${p.note ? ' | ' + p.note : ''}`, client: true }));
     db.debts.forEach(d => L.push({ k: d.type === 'receivable' ? 'rec' : 'payable', label: d.type === 'receivable' ? 'دين لينا' : 'دين علينا',
         color: d.type === 'receivable' ? '#fee2e2;color:#b91c1c' : '#ffedd5;color:#9a3412', name: d.name, amount: Number(d.amount) || 0, r: d,
@@ -2150,7 +2981,7 @@ window.onContactPicked = function (inputId, name, phone) {
 
 function setupNameInputs() {
     const canPick = !!((window.AndroidApp && AndroidApp.pickContact) || (navigator.contacts && navigator.contacts.select));
-    ['inClient', 'newClientName', 'cashClient', 'walletClient', 'recName', 'waClient'].forEach(id => {
+    ['inClient', 'newClientName', 'cashClient', 'walletClient', 'recName', 'waClient', 'saleClient', 'visitClient'].forEach(id => {
         const input = document.getElementById(id);
         if (!input || input.dataset.ac) return;
         input.dataset.ac = '1';
