@@ -29,7 +29,7 @@ public class WaListener extends NotificationListenerService {
         connected = true;
         try {
             StatusBarNotification[] active = getActiveNotifications();
-            if (active != null) for (StatusBarNotification sbn : active) onNotificationPosted(sbn);
+            if (active != null) for (StatusBarNotification sbn : active) handle(sbn, true);
         } catch (Exception ignored) { }
     }
 
@@ -50,12 +50,15 @@ public class WaListener extends NotificationListenerService {
     }
 
     @Override
-    public void onNotificationPosted(StatusBarNotification sbn) {
+    public void onNotificationPosted(StatusBarNotification sbn) { handle(sbn, false); }
+
+    // replay = إشعار قديم لسه ظاهر. من غير وقت إرسال مش هنعرف اتقرا قبل كده ولا لأ، فبنسيبه عشان ما يتكررش
+    private void handle(StatusBarNotification sbn, boolean replay) {
         try {
             String pkg = sbn.getPackageName();
             if (!"com.whatsapp".equals(pkg) && !"com.whatsapp.w4b".equals(pkg)) return;
             SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            p.edit().putLong("any", System.currentTimeMillis()).apply();
+            p.edit().putLong("any", sbn.getPostTime()).apply();
             Notification n = sbn.getNotification();
             if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
             Bundle ex = n.extras;
@@ -94,9 +97,10 @@ public class WaListener extends NotificationListenerService {
                 for (NotificationCompat.MessagingStyle.Message m : list) {
                     if (m.getText() == null) continue;
                     String sender = m.getPerson() != null && m.getPerson().getName() != null ? m.getPerson().getName().toString() : "";
+                    if (replay && m.getTimestamp() <= 0) continue;
                     add(p, group, sender, m.getText().toString(), m.getTimestamp());
                 }
-            } else {
+            } else if (!replay) {
                 CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
                 CharSequence text = ex.getCharSequence(Notification.EXTRA_TEXT);
                 if (text == null) return;

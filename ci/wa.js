@@ -33,12 +33,12 @@ const inbox=()=>ev(`(db.waInbox||[]).map(x=>x.text+' => '+x.rec.client+' / '+x.r
 const has=async t=>(await inbox()).some(x=>x.startsWith(t));
 const L=PK+'/'+PK+'.WaListener';
 async function run(tag,apk){
- log('=====',tag);sh(`pm uninstall ${PK}`);adb('install',apk);sh(`pm grant ${PK} android.permission.READ_CONTACTS`);sh('logcat -c');top0=null;await launch();
+ log('=====',tag);sh(`pm uninstall ${PK}`);sh('pm clear com.whatsapp; pm grant com.whatsapp android.permission.POST_NOTIFICATIONS');adb('install',apk);sh(`pm grant ${PK} android.permission.READ_CONTACTS`);sh('logcat -c');top0=null;await launch();
  const sdk=+sh('getprop ro.build.version.sdk');
  await ev(`db.clients['النسر']='01000000001';saveDB();openScreen('waScreen','جروب')`);await sleep(500);shot(tag+'-0-group');
  await ev(`openScreen('settingsScreen','جروب')`);await sleep(500);
  if(sdk>=33){sh(`appops set ${PK} ACCESS_RESTRICTED_SETTINGS deny`)}
- await tap(btn('#waAutoBox','تشغيل'));log('dlg',await dialog('تمام'));await sleep(2500);shot(tag+'-1-access');log('settings',focus());
+ await tap(btn('#waAutoBox','تشغيل'));log('dlg',await dialog('تمام'));for(let i=0;i<10&&!focus().includes('settings');i++)await sleep(1000);if(!focus().includes('settings')){log('NOTE settings did not open',focus(),sh('logcat -d | grep -E "FATAL|ANR|Settings" | tail -8'));sh('am start -a android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');await sleep(4000)}shot(tag+'-1-access');log('settings',focus());
  const row=dump().find(x=>/الورشة/.test(x.text));if(row){tapN(row);await sleep(2500);shot(tag+'-2-tap');log('after tap',focus(),dump().map(x=>x.text).filter(Boolean).slice(0,14))}
  sh('input keyevent 4');await sleep(800);await backToApp();sh('input keyevent 0');await ev('renderWaAutoBox()');await sleep(800);await ev(`document.getElementById('waAutoBox').scrollIntoView()`);await sleep(400);shot(tag+'-3-noaccess');
  sh(`appops set ${PK} ACCESS_RESTRICTED_SETTINGS allow`);sh(`cmd notification allow_listener ${L}`);await sleep(2500);log('status',await st());
@@ -55,7 +55,8 @@ async function run(tag,apk){
  post('النسر جاب 7 طلمبة');await sleep(2500);ok(await has('النسر جاب 7'),tag+' message after app update');
  ws.close();sh(`am force-stop ${PK}`);await sleep(1500);post('النسر جاب 8 طلمبة');await sleep(1500);await launch();await sleep(3500);ok(await has('النسر جاب 8'),tag+' message while force-stopped');
  post('النسر جاب 11 طلمبة');await sleep(2500);ok(await has('النسر جاب 11'),tag+' message after force stop');log('status',await st());
- await ev(`openScreen('settingsScreen','جروب');document.getElementById('waAutoBox').scrollIntoView()`);await sleep(600);shot(tag+'-5-ok');
+ {const n=(await inbox()).length;sh(`cmd notification disallow_listener ${L}`);await sleep(1500);sh(`cmd notification allow_listener ${L}`);await sleep(3000);await backToApp();await sleep(1500);const b=await inbox();ok(b.length===n&&new Set(b).size===n,tag+' no duplicates after reconnect',[n,b.length])}
+ await ev(`openScreen('settingsScreen','جروب');renderWaAutoBox();document.getElementById('waAutoBox').scrollIntoView()`);await sleep(2500);shot(tag+'-5-ok');
  await ev(`openScreen('waScreen','جروب')`);await sleep(400);await ev(`document.getElementById('waInput').value='النسر جاب 12 ماتور';document.getElementById('waInput').select()`);await cdp('Runtime.evaluate',{expression:`document.execCommand('copy');document.getElementById('waInput').value=''`,userGesture:true});
  await tap(btn('#waScreen','لصق الرسالة'));await sleep(1000);ok(await ev(`document.getElementById('waClient').value==='النسر'&&document.querySelector('.wa-item-qty').value==='12'`),tag+' paste button');
  sh(`am start -a android.intent.action.SEND -t text/plain -n ${PK}/.MainActivity --es android.intent.extra.TEXT 'النسر جاب 13 ماتور'`);await sleep(2500);ok(await ev(`document.querySelector('.wa-item-qty').value==='13'`),tag+' share to app');
