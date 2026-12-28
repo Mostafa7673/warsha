@@ -1,0 +1,37 @@
+android 11 webview Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 83.0.4103.106)
+dlg تم تسجيل الاستلام في رصيد الورشة ✅
+dlg تم اعتماد الفاتورة #1 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+PASS old version data created 
+PASS update installs over old 
+PASS old data identical after update {"deliveries":1,"debts":1,"clients":1,"stock":1}
+PASS new version running 
+PASS parts added 
+PASS keyboard typing in labor field 
+PASS invoice total 1,040 1,040
+dlg تم اعتماد الفاتورة #2 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+after whatsapp tap: mCurrentFocus=Window{eee31da u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+PASS whatsapp link opens outside app ERR Command failed: adb shell dumpsys activity activities | grep -m3 -i "wa.me"
+PASS stock deducted [9.5,18,4]
+PASS typing work freely 
+PASS visit work + parts total 
+dlg تم حفظ الزيارة #3 ✅&#10;&#10;تبعتها للعميل على الواتساب دلوقتي؟
+PASS visit saved, 500 remaining 
+dlg تم تعديل الزيارة #3 ✅&#10;&#10;تبعتها للعميل على الواتساب دلوقتي؟
+PASS visit edited 1700
+dlg تم حفظ عرض السعر #1 ✅&#10;&#10;تبعته للزبون على الواتساب دلوقتي؟
+PASS quote saved, no money or stock touched {"no":1,"ref":"","client":"النسر","phone":"01000000001","items":[{"desc":"لوحة تحكم 10 حصان","qty":2,"price":4250},{"desc":"بلي 6205","qty":1,"price":90,"partId":"my7rth0915azu"}],"discount":90,"total":8500,"days":7,"show":true,"showDisc":true,"notes":"التسليم خلال 3 أيام من العربون","id":"my7runhqjrijo","ts":1798492252526,"date":"٢٨‏/١٢‏/٢٠٢٦"}
+PASS quote opens as invoice 
+PASS quote takes no motors 
+dlg تم اعتماد الفاتورة #4 ✅&#10;&#10;تبعت الفاتورة للعميل على الواتساب دلوقتي؟
+PASS invoice made from quote, motors kept [17,[{"client":"النسر","item":"ماتور مياه","qty":3,"worker":"أبوبكر","id":"my7rsw9wfkso2","ts":1798492170596,"date":"٢٨‏/١٢‏/٢٠٢٦"}]]
+PASS print screen opens mCurrentFocus=Window{641a7a5 u0 com.android.printspooler/com.android.printspooler.ui.PrintActivity}
+printer: Save as PDF
+pdf ["ERR /sdcard/Download/كشف حساب الحاج محمد.pdf"]
+PASS invoice saved as PDF 
+PASS offline restart keeps everything 
+PASS fits screen width 
+back button from inner screen -> mCurrentFocus=Window{7706d14 u0 com.mostafa.warsha/com.mostafa.warsha.MainActivity}
+PASS no JS errors []
+PASS no crash ERR Command failed: adb shell logcat -d | grep -A6 "FATAL EXCEPTION"
+FAILS 0
